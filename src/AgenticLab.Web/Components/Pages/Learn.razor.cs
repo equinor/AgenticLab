@@ -33,6 +33,7 @@ public partial class Learn : IAsyncDisposable
     private AgentTurnLesson? _turnLesson;
     private ToolCallingLesson? _toolLesson;
     private HostingLesson? _hostingLesson;
+    private GuideLesson? _guideLesson;
     private IJSObjectReference? _keyboardModule;
     private DotNetObjectReference<Learn>? _keyboardReference;
     private string? _navigatingTo;
@@ -91,9 +92,8 @@ public partial class Learn : IAsyncDisposable
                 case "agent-loop": _turnLesson?.MoveToLastStep(); break;
                 case "tool-calling": _toolLesson?.MoveToLastStep(); break;
                 case "where-to-run": _hostingLesson?.MoveToLastStep(); break;
-                case "agent-landscape" or "model-to-agent" or "inside-the-harness" or "agents-everywhere" or "anatomy-of-agent":
-                    _foundationLesson?.MoveToLastStep();
-                    break;
+                case "model-to-agent" or "anatomy-of-agent": _foundationLesson?.MoveToLastStep(); break;
+                default: _guideLesson?.MoveToLastStep(); break;
             }
         }
 
@@ -136,9 +136,9 @@ public partial class Learn : IAsyncDisposable
                 "agent-loop" => _turnLesson?.TryMoveStep(direction) == true,
                 "tool-calling" => _toolLesson?.TryMoveStep(direction) == true,
                 "where-to-run" => _hostingLesson?.TryMoveStep(direction) == true,
-                "agent-landscape" or "model-to-agent" or "inside-the-harness" or "agents-everywhere" or "anatomy-of-agent" =>
-                    _foundationLesson?.TryMoveStep(direction) == true,
-                _ => false,
+                "model-to-agent" or "anatomy-of-agent" => _foundationLesson?.TryMoveStep(direction) == true,
+                "what-can-go-wrong" => false,
+                _ => _guideLesson?.TryMoveStep(direction) == true,
             };
             if (moved)
             {

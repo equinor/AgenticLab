@@ -36,6 +36,15 @@
 .step-evidence p { max-width: 85ch; line-height: 1.65; }
 .step-evidence h4 { margin: 1rem 0 .45rem; font-size: 13px; font-weight: 600; }
 .loop-note { margin: 1rem 0 0; color: var(--lab-muted); font-size: 12px; line-height: 1.6; }
+.step-example { margin: .6rem 0 0; padding: .5rem .65rem; border-left: 3px solid var(--lab-tool); background: var(--lab-surface-muted); font-size: 13px; line-height: 1.6; }
+.step-example span { color: var(--lab-muted); font-weight: 600; }
+.rounds-purpose { margin-top: 1rem; }
+.rounds-purpose h3 { margin: 0 0 .6rem; color: var(--lab-accent); font-size: 12px; font-weight: 600; }
+.rounds-path { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.6rem; margin: 0; padding: 0; list-style: none; }
+.rounds-path li { position: relative; padding: .45rem .7rem; border: 1px solid var(--lab-border); border-left: 3px solid var(--lab-model); background: var(--lab-surface); font-size: 13px; }
+.rounds-path li:not(:last-child)::after { content: "\2192"; position: absolute; top: 50%; right: -1.25rem; transform: translateY(-50%); color: var(--lab-accent); }
+.rounds-path .rounds-review { border-left-color: var(--lab-user); }
+.rounds-purpose p { margin: .6rem 0 0; color: var(--lab-muted); font-size: 13px; line-height: 1.6; }
 @container (max-width: 600px) {
     .turn-loop { grid-template-columns: minmax(0, 1fr); grid-template-rows: 132px var(--loop-gap) 132px var(--loop-gap) 132px var(--loop-gap) 132px; padding-left: 38px; }
     .loop-model { grid-area: 3 / 1; }

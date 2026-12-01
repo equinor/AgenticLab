@@ -15,33 +15,7 @@
     <p class="story-caption" role="status" aria-live="polite" aria-atomic="true">@_story.Caption</p>
     }
 
-    @if (StageId == "agent-landscape")
-    {
-        <div class="landscape" data-diagram="landscape">
-            <div class="purpose-grid">
-                @for (var index = 0; index < FoundationStory.Examples.Count; index++)
-                {
-                    var example = FoundationStory.Examples[index];
-                    <div class="purpose" data-example="@example.Id">
-                        <span class="purpose-number" aria-hidden="true">@((index + 1).ToString("00"))</span>
-                        <strong>@example.Title</strong>
-                        <span>@example.Task</span>
-                    </div>
-                }
-            </div>
-            <div class="@RevealClass(1, "foundation-connectors")" aria-hidden="true">
-                @foreach (var example in FoundationStory.Examples)
-                {
-                    <span>&darr;</span>
-                }
-            </div>
-            <div class="@RevealClass(1, "shared-foundation")" aria-hidden="@IsUnrevealed(1)">
-                <p class="section-label">Shared agentic foundation</p>
-                @CorePair()
-            </div>
-        </div>
-    }
-    else if (StageId == "model-to-agent")
+    @if (StageId == "model-to-agent")
     {
         <div class="composition agent-overview" data-diagram="composition">
             <div class="agent-boundary complete" role="group" aria-label="Agent consists of harness and model">
@@ -70,30 +44,6 @@
                     </section>
                 </div>
             </div>
-        </div>
-    }
-    else if (StageId == "inside-the-harness")
-    {
-        <div class="harness-columns" data-diagram="harness">
-            <section class="harness-context-group">
-                <header class="harness-responsibility" data-node="context-management">
-                    <span class="story-icon application-icon" aria-hidden="true"></span>
-                    <h3>Context management</h3>
-                    <p>@FoundationStory.ContextManagementSummary</p>
-                </header>
-                @if (_story.Beat >= 1)
-                {
-                    <ol class="harness-context-aspects" aria-label="Context management aspects">
-                        @foreach (var aspect in _story.VisibleContextAspects)
-                        {
-                            <li data-node="@aspect.Id">
-                                <h4>@aspect.Title</h4>
-                                <p>@aspect.Detail</p>
-                            </li>
-                        }
-                    </ol>
-                }
-            </section>
         </div>
     }
     else if (StageId == "anatomy-of-agent")
@@ -209,51 +159,6 @@
             }
         </div>
     }
-    else if (StageId == "agents-everywhere")
-    {
-        <div class="environment-story" data-diagram="environments">
-            <div class="example-picker" role="group" aria-label="Agent purpose">
-                @foreach (var example in FoundationStory.Examples)
-                {
-                    <button type="button" aria-pressed="@(_story.Example.Id == example.Id ? "true" : "false")"
-                            @onclick="() => _story.SelectExample(example.Id)">@example.Title</button>
-                }
-            </div>
-            <div class="example-context" aria-live="polite" aria-atomic="true">
-                <p class="application-examples"><strong>Application examples:</strong> @_story.Example.ApplicationExamples</p>
-                <h3>@_story.Example.Task</h3>
-                <p><strong>Context:</strong> @_story.Example.Context</p>
-            </div>
-            <p class="example-caveat">Products can span several purposes. Agentic capabilities depend on the mode and configuration; the comparisons below are illustrative, not descriptions of these products.</p>
-            <div class="shared-core">
-                @CorePair()
-                <p>Context / Instructions / Tools / Memory / Execution controls</p>
-            </div>
-            <div class="@RevealClass(1, "environment-grid")" aria-hidden="@IsUnrevealed(1)" aria-live="polite" aria-atomic="true">
-                <section class="environment-local">
-                    <h3>Local harness</h3>
-                    <p class="environment-location">On your machine</p>
-                    <dl><dt>Tools</dt><dd>@_story.Example.LocalTools</dd><dt>Controls</dt><dd>@_story.Example.LocalControl</dd></dl>
-                </section>
-                <section class="environment-cloud">
-                    <h3>Cloud harness</h3>
-                    <p class="environment-location">In a hosted runtime</p>
-                    <dl><dt>Tools</dt><dd>@_story.Example.CloudTools</dd><dt>Controls</dt><dd>@_story.Example.CloudControl</dd></dl>
-                </section>
-                <p class="hosting-note">Either harness can call a remote model. Hybrid arrangements are possible; this is not a security boundary.</p>
-            </div>
-            <div class="@RevealClass(2, "trigger-settings")" aria-hidden="@IsUnrevealed(2)" inert="@IsUnrevealed(2)">
-                <label for="foundation-trigger">Trigger</label>
-                <select id="foundation-trigger" value="@_story.Trigger" @onchange="args => _story.SelectTrigger(args.Value?.ToString() ?? string.Empty)">
-                    @foreach (var trigger in FoundationStory.Triggers)
-                    {
-                        <option value="@trigger">@trigger</option>
-                    }
-                </select>
-                <p aria-live="polite">@TriggerDescription</p>
-            </div>
-        </div>
-    }
 </section>
 
 @code {
@@ -261,20 +166,7 @@
     [Parameter, EditorRequired] public string StageId { get; set; } = string.Empty;
 
     private readonly FoundationStory _story = new();
-    private string LessonLabel => StageId switch
-    {
-        "model-to-agent" => "Agent responsibilities",
-        "inside-the-harness" => "Build up context management",
-        "agents-everywhere" => "Compare agent environments",
-        "anatomy-of-agent" => "Anatomy of an agent",
-        _ => "Explore the agentic landscape",
-    };
-    private string TriggerDescription => _story.Trigger switch
-    {
-        "Schedule" => "A configured time starts a task with predefined instructions.",
-        "Event" => "An incoming event supplies the task and its initial context.",
-        _ => "A person's request supplies the task and its initial context.",
-    };
+    private string LessonLabel => StageId == "anatomy-of-agent" ? "Anatomy of an agent" : "Agent responsibilities";
 
     /// <inheritdoc />
     protected override void OnParametersSet() => _story.SetStage(StageId);
@@ -297,10 +189,4 @@
 
     private bool IsUnrevealed(int beat) => _story.Beat < beat;
     private string RevealClass(int beat, string className) => $"{className} reveal{(IsUnrevealed(beat) ? " unrevealed" : string.Empty)}";
-
-    private static RenderFragment CorePair() => @<div class="core-pair">
-        <span><span class="story-icon application-icon" aria-hidden="true"></span>Harness</span>
-        <span class="core-connector" aria-label="Context to the model; answer or tool request to the harness">&harr;</span>
-        <span><span class="story-icon model-icon" aria-hidden="true"></span>Model</span>
-    </div>;
 }

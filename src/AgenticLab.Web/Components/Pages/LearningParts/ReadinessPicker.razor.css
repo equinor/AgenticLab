@@ -1,0 +1,16 @@
+.readiness { min-width: 0; line-height: 1.55; }
+.readiness > p { max-width: 90ch; margin: 0 0 .75rem; font-size: 13px; }
+.readiness-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.readiness-picker button { min-height: 44px; padding: .45rem .65rem; border: 1px solid var(--lab-border); border-radius: var(--lab-radius-sm); background: var(--lab-surface); color: var(--lab-ink); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.readiness-picker button:hover { background: var(--lab-accent-soft); }
+.readiness-picker button[aria-pressed="true"] { border-color: var(--lab-accent); background: var(--lab-accent-soft); color: var(--lab-accent); font-weight: 600; }
+.readiness-picker button:focus-visible { outline: var(--lab-focus-ring); outline-offset: var(--lab-focus-offset); }
+.readiness-details { margin: 1rem 0; }
+.readiness-details > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 1rem; padding: .65rem 0; border-top: 1px solid var(--lab-border); }
+.readiness-details dt { font-weight: 600; font-size: 13px; }
+.readiness-details dd { margin: 0; color: var(--lab-muted); font-size: 13px; overflow-wrap: anywhere; }
+.constraint { max-width: 90ch; margin: 0; padding-left: .85rem; border-left: 3px solid var(--lab-tool); color: var(--lab-muted); font-size: 13px; }
+@container (max-width: 620px) {
+    .readiness-picker { grid-template-columns: minmax(0, 1fr); }
+    .readiness-details > div { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+}

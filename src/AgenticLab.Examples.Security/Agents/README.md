@@ -252,7 +252,7 @@ dotnet test src/AgenticLab.Examples.Security/Tests/AgenticLab.Examples.Security.
   **How it works**.
 - Update the agent count and scenario list in the repository's `AGENTS.md`, `docs/agents.md`,
   `docs/examples.md` and `SECURITY.md`.
-- If the lesson **5 Security/AppSec** should show the attack, add a node to `AgentLearningJourney`
+- If the lesson **8 Security/AppSec** should show the attack, add a node to `AgentLearningJourney`
   in `AgenticLab.Web`, render it in `Learn.razor`'s `attack-surfaces` block, and extend
   `AgentLearningJourneyTests`. Add a row to `docs/learning.md`.
 - Remove the matching line from the `BACKLOG` comment in `SecurityScenarios.cs` if you picked one of

@@ -1,10 +1,5 @@
 namespace AgenticLab.Web.Learning;
 
-internal sealed record AgentExample(
-    string Id, string Title, string Task, string Context,
-    string LocalTools, string CloudTools, string LocalControl, string CloudControl,
-    string ApplicationExamples);
-
 internal sealed record AnatomyCapability(string Id, string Title, string Connection);
 internal sealed record AnatomySkill(string Name, string Description, IReadOnlyList<string> Steps);
 internal sealed record AnatomyExample(
@@ -126,84 +121,33 @@ internal sealed class FoundationStory
                 "Reasoning model evaluated on domain tasks", "Alert triage needs evidence-based hypotheses and reliable tool use. Consider a smaller model for routine summaries; validate against site cases and use calculation tools for numeric checks.")]),
     ]);
 
-    internal static IReadOnlyList<AgentExample> Examples { get; } = Array.AsReadOnly<AgentExample>(
-    [
-        new("chat", "Chat", "Research a question", "Question, conversation and retrieved sources",
-            "Search selected documents", "Search a connected knowledge base",
-            "Only selected local documents", "Only sources allowed by the signed-in identity",
-            "ChatGPT, Gemini, Claude"),
-        new("coding", "Coding", "Write code and build applications", "Requirements, design, code, tests and delivery guidance across the software development lifecycle (SDLC)",
-            "Read and edit project files; build and test locally", "Edit a repository checkout; run builds and tests in a sandbox",
-            "Workspace access and command approval", "Scoped repository access and sandbox limits",
-            "GitHub Copilot, Claude Code, Gemini Code Assist"),
-        new("office", "Office", "Prepare for my next meeting", "Request, calendar details and relevant documents",
-            "Read an exported agenda and selected notes", "Read a connected calendar and shared documents",
-            "Only files explicitly provided", "Calendar and document access granted by the user",
-            "Microsoft 365 Copilot, Gemini for Google Workspace"),
-        new("custom", "Custom", "Investigate an equipment alert", "Alert, operating guidance and recent measurements",
-            "Read a local measurement export", "Query a connected telemetry service",
-            "Read-only access to the supplied dataset", "Read-only service identity; no equipment control",
-            "An in-house equipment monitoring agent or a custom business application"),
-    ]);
-
-    private readonly HashSet<string> _openHarnessExamples = new(StringComparer.Ordinal);
-
-    internal string StageId { get; private set; } = "agent-landscape";
+    internal string StageId { get; private set; } = "model-to-agent";
     internal int Beat { get; private set; }
-    internal AgentExample Example { get; private set; } = Examples[1];
     internal AnatomyExample Anatomy { get; private set; } = AnatomyPurposes[0].Examples[0];
     internal AnatomyPurpose AnatomyProfile { get; private set; } = AnatomyPurposes[0];
     internal AnatomySkill? LoadedSkill => Anatomy.Skills.FirstOrDefault();
-    internal string Trigger { get; private set; } = "User request";
-    internal static IReadOnlyList<string> Triggers { get; } = Array.AsReadOnly<string>(["User request", "Schedule", "Event"]);
 
     internal IReadOnlyList<string> Captions => StageId switch
     {
-        "model-to-agent" => CompositionCaptions,
-        "inside-the-harness" => HarnessCaptions,
-        "agents-everywhere" => EnvironmentCaptions,
         "anatomy-of-agent" => AnatomyCaptions,
-        _ => LandscapeCaptions,
+        _ => CompositionCaptions,
     };
 
     internal bool CanPrevious => Beat > 0;
     internal bool CanNext => Beat < Captions.Count - 1;
     internal string Caption => Captions[Beat];
-    internal IEnumerable<LearningNode> VisibleContextAspects => StageId == "inside-the-harness"
-        ? ContextParts.Take(Beat)
-        : [];
 
     internal void SetStage(string stageId)
     {
         if (StageId == stageId) return;
         StageId = stageId;
         Beat = 0;
-        _openHarnessExamples.Clear();
         if (stageId == "anatomy-of-agent") SelectAnatomyPurpose(AnatomyPurposes[0].Id);
     }
 
-    internal void Move(int offset)
-    {
-        Beat = (int)Math.Clamp((long)Beat + offset, 0, Captions.Count - 1);
-        if (StageId == "inside-the-harness")
-            _openHarnessExamples.RemoveWhere(nodeId => !IsHarnessResponsibilityVisible(nodeId));
-    }
+    internal void Move(int offset) => Beat = (int)Math.Clamp((long)Beat + offset, 0, Captions.Count - 1);
     internal void Complete() => Beat = Captions.Count - 1;
-    internal void Restart()
-    {
-        Beat = 0;
-        _openHarnessExamples.Clear();
-    }
-    internal bool IsHarnessExampleOpen(string nodeId) => _openHarnessExamples.Contains(nodeId);
-    internal void ToggleHarnessExample(string nodeId)
-    {
-        if (!IsHarnessResponsibilityVisible(nodeId)) return;
-        if (!_openHarnessExamples.Add(nodeId)) _openHarnessExamples.Remove(nodeId);
-    }
-    private bool IsHarnessResponsibilityVisible(string nodeId) => StageId == "inside-the-harness"
-        && (VisibleContextAspects.Any(item => item.Id == nodeId)
-            || Beat >= 1 && nodeId == AgentTurnStory.Execution.NodeId);
-    internal void SelectExample(string id) => Example = Examples.FirstOrDefault(example => example.Id == id) ?? Example;
+    internal void Restart() => Beat = 0;
     internal void SelectAnatomy(string id)
     {
         Anatomy = AnatomyProfile.Examples.FirstOrDefault(example => example.Id == id) ?? Anatomy;
@@ -216,10 +160,6 @@ internal sealed class FoundationStory
         AnatomyProfile = purpose;
         Anatomy = purpose.Examples[0];
         Beat = Math.Min(Beat, Captions.Count - 1);
-    }
-    internal void SelectTrigger(string trigger)
-    {
-        if (Triggers.Contains(trigger)) Trigger = trigger;
     }
 
     private static readonly IReadOnlyList<string> AnatomyCaptions = Array.AsReadOnly<string>(
@@ -236,38 +176,8 @@ internal sealed class FoundationStory
         "An allowed Read skill call supplies the package's full instructions for a later model request. Loading this text neither executes its steps nor enables new tools.",
     ]);
 
-    internal const string ContextManagementSummary = "Selects the instructions, task, conversation messages, tool results and tool descriptions supplied to the model.";
-
-    private static readonly IReadOnlyList<LearningNode> ContextParts = Array.AsReadOnly<LearningNode>(
-    [
-        new("instructions", "Instructions", "Guidance on how the model should respond."),
-        new("available-tools", "Tool descriptions", "Names, descriptions and expected arguments of the tools the model can request."),
-        new("harness-context", "Task", "The user's current request."),
-        new("context-history", "Conversation history", "Earlier messages in this conversation selected for this request."),
-        new("context-results", "Tool results", "Content returned by tools and selected for this request."),
-    ]);
-
-    private static readonly IReadOnlyList<string> HarnessCaptions = Array.AsReadOnly<string>(
-    [
-        ContextManagementSummary,
-        .. ContextParts.Select(item => item.Detail),
-    ]);
-
-    private static readonly IReadOnlyList<string> LandscapeCaptions = Array.AsReadOnly<string>(
-    [
-        "Agents serve many purposes. Chat, coding, office and custom agents are overlapping examples, not fixed categories.",
-        "Across these examples, the same foundation appears: Agent = Harness + Model.",
-    ]);
-
     private static readonly IReadOnlyList<string> CompositionCaptions = Array.AsReadOnly<string>(
     [
         "Agent = Harness + Model. The harness manages context and execution. The model generates answers and tool requests.",
-    ]);
-
-    private static readonly IReadOnlyList<string> EnvironmentCaptions = Array.AsReadOnly<string>(
-    [
-        "The shared foundation stays recognizable across different tasks. Purpose changes the context and capabilities an agent needs.",
-        "Harness, model and tools can run in different locations. Moving the harness does not automatically move its model or grant access to the same files and services.",
-        "A user, schedule or event can start the work. The trigger is separate from the agent's purpose and where it runs. These are illustrative configurations, not product guarantees.",
     ]);
 }

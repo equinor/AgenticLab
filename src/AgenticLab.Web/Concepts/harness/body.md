@@ -13,15 +13,15 @@ not a particular machine, cloud provider or product.
 
 The model proposes a next step; the harness checks it, executes an allowed action and returns
 the result to the model. A final answer is delivered to the client. Instructions guide
-behavior, but enforcement must happen outside the prompt. The host can be local or remote,
-independently of where model inference runs.
+behavior, but enforcement must happen outside the prompt. The harness can run locally or
+remotely, independently of where model inference runs.
 
 ## In this application (Agentic Lab)
 
 The **Harness** node represents the AI service, with the client outside its boundary.
 Its expanded anatomy shows colour-coded layers: *application* (system prompt), *agent*
 (persona, tools, settings) and *user* (the prompt and workspace guidance). The **Context**
-bar grows as each turn adds to what the model sees.
+bar grows as each round adds to what the model sees.
 
 Conversation memory is retained in the service with a sliding inactivity expiry; it is not
 permanent model memory. Workspace access and tool selection are enforced by application code.

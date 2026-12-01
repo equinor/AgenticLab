@@ -16,15 +16,18 @@
                 <span>Agent fundamentals</span>
                 <span class="stage-progress" role="status">@(_stageIndex + 1) / @Stages.Count</span>
             </div>
+            <p class="tour-legend"><span class="tour-mark" aria-hidden="true"></span>Short tour: @AgentLearningJourney.ShortTourCount lessons that can be presented on their own</p>
+            <span id="tour-description" hidden>Short tour lesson</span>
             <ol class="stage-list">
                 @foreach (var stage in AgentLearningJourney.RootStages)
                 {
                     var selected = stage.Id == _stage.Id;
                     var children = AgentLearningJourney.Children(stage.Id).ToArray();
                     <li>
-                        <a href="@AgentLearningJourney.Href(stage.Id)" aria-current="@(selected ? "step" : null)">
+                        <a href="@AgentLearningJourney.Href(stage.Id)" aria-current="@(selected ? "step" : null)" aria-describedby="@TourDescription(stage)">
                             <span class="stage-number" aria-hidden="true">@AgentLearningJourney.Number(stage.Id)</span>
                             <span>@stage.Title</span>
+                            @TourMark(stage)
                         </a>
                         @if (children.Length > 0)
                         {
@@ -32,9 +35,10 @@
                                 @foreach (var child in children)
                                 {
                                     <li>
-                                        <a href="@AgentLearningJourney.Href(child.Id)" aria-current="@(child.Id == _stage.Id ? "step" : null)">
+                                        <a href="@AgentLearningJourney.Href(child.Id)" aria-current="@(child.Id == _stage.Id ? "step" : null)" aria-describedby="@TourDescription(child)">
                                             <span class="stage-number" aria-hidden="true">@AgentLearningJourney.Number(child.Id)</span>
                                             <span>@child.Title</span>
+                                            @TourMark(child)
                                         </a>
                                     </li>
                                 }
@@ -48,7 +52,7 @@
         <section class="stage-main" aria-labelledby="stage-title" aria-keyshortcuts="ArrowLeft ArrowRight">
             <header class="stage-heading">
                 <div>
-                    <p class="eyebrow">Stage @AgentLearningJourney.Number(_stage.Id)</p>
+                    <p class="eyebrow">Stage @AgentLearningJourney.Number(_stage.Id)@(_stage.ShortTour ? " · Short tour" : null)</p>
                     <h2 id="stage-title" tabindex="-1" @ref="_stageHeading">@_stage.Title</h2>
                 </div>
             </header>
@@ -172,10 +176,10 @@
                 </div>
             }
 
-            @if (_stage.HighlightedNodes.Count > 0)
+            @if (_stage.Id != "why-agents")
             {
             <figure class="architecture" aria-label="@($"Concept: {_stage.Title}")">
-                @if (_stage.Id is "agent-landscape" or "model-to-agent" or "inside-the-harness" or "agents-everywhere" or "anatomy-of-agent")
+                @if (_stage.Id is "model-to-agent" or "anatomy-of-agent")
                 {
                     <FoundationLesson StageId="@_stage.Id" @ref="_foundationLesson" />
                 }
@@ -191,50 +195,22 @@
                 {
                     <ToolCallingLesson @ref="_toolLesson" />
                 }
-                else if (_stage.Id == "wider-ecosystem")
+                else if (GuideStories.For(_stage.Id) is not null)
                 {
-                    <div class="ecosystem-connections" data-diagram="ecosystem">
-                        <div class="ecosystem-origin">@DiagramNode("connected-agent")</div>
-                        <div class="protocol-link mcp-link" aria-label="MCP: tool calls and results">
-                            <strong>MCP</strong><span aria-hidden="true">&harr;</span>
-                        </div>
-                        <div class="ecosystem-tools">@DiagramNode("mcp-tools")</div>
-                        <div class="protocol-link a2a-link" aria-label="A2A: delegated tasks and results">
-                            <strong>A2A</strong><span aria-hidden="true">&harr;</span>
-                        </div>
-                        <div class="ecosystem-peer">@DiagramNode("a2a-agent")</div>
-                    </div>
-                }
-                else if (_stage.Id == "map-to-foundry")
-                {
-                    <dl class="foundry-mapping" data-diagram="foundry">
-                        <div class="mapping-row">
-                            <dt>Execution <span aria-hidden="true">&rarr;</span></dt>
-                            <dd>@DiagramNode("foundry-runtime")</dd>
-                        </div>
-                        <div class="mapping-row">
-                            <dt>Model <span aria-hidden="true">&rarr;</span></dt>
-                            <dd>@DiagramNode("foundry-model")</dd>
-                        </div>
-                        <div class="mapping-row">
-                            <dt>Tools <span aria-hidden="true">&rarr;</span></dt>
-                            <dd>@DiagramNode("foundry-tools")</dd>
-                        </div>
-                    </dl>
-                }
-                else if (_stage.Id == "run-and-improve")
-                {
-                    <div class="improvement-cycle" data-diagram="lifecycle">
-                        <div class="cycle-run">@DiagramNode("lifecycle-run")</div>
-                        <div class="cycle-to-observe cycle-arrow" role="img" aria-label="Run to observe">&rarr;</div>
-                        <div class="cycle-observe">@DiagramNode("lifecycle-observe")</div>
-                        <div class="cycle-to-evaluate cycle-arrow" role="img" aria-label="Observe to evaluate">&darr;</div>
-                        <div class="cycle-evaluate">@DiagramNode("lifecycle-evaluate")</div>
-                        <div class="cycle-to-improve cycle-arrow" role="img" aria-label="Evaluate to improve">&larr;</div>
-                        <div class="cycle-improve">@DiagramNode("lifecycle-improve")</div>
-                        <div class="cycle-to-run cycle-arrow" role="img" aria-label="Release the tested version and run again">&uarr;</div>
-                    </div>
-                    <figcaption>Release the tested version, then repeat.</figcaption>
+                    <GuideLesson @key="_stage.Id" StageId="@_stage.Id" @ref="_guideLesson">
+                        @if (_stage.Id == "checks-and-limits")
+                        {
+                            <TurnOutcomes />
+                        }
+                        else if (_stage.Id == "agents-everywhere")
+                        {
+                            <PurposePicker />
+                        }
+                        else if (_stage.Id == "run-and-improve")
+                        {
+                            <ReadinessPicker />
+                        }
+                    </GuideLesson>
                 }
                 else if (_stage.Id == "what-can-go-wrong")
                 {
@@ -253,6 +229,37 @@
             @if (_stage.Id != "why-agents" || _introStep == AgentLearningJourney.IntroductionSteps.Count - 1)
             {
                 <blockquote class="takeaway">@_stage.Takeaway</blockquote>
+            }
+
+            @if (_stage.Exercises.Count > 0)
+            {
+            <section class="exercises" aria-labelledby="exercises-title">
+                <h3 id="exercises-title">Try it in live flow</h3>
+                <ol class="exercise-list">
+                    @foreach (var exercise in _stage.Exercises)
+                    {
+                        <li class="exercise">
+                            <div class="exercise-heading">
+                                <h4>@exercise.Title</h4>
+                                <a class="exercise-link" href="@exercise.Href" target="_blank" rel="noopener">Open in live flow<span class="sr-only">: @exercise.Title (opens in a new tab)</span> <span aria-hidden="true">&rarr;</span></a>
+                            </div>
+                            <p>@exercise.Task</p>
+                            <p class="exercise-label">Look for</p>
+                            <ul>
+                                @foreach (var item in exercise.LookFor)
+                                {
+                                    <li>@item</li>
+                                }
+                            </ul>
+                            @if (exercise.Needs is { } needs)
+                            {
+                                <p class="exercise-needs"><strong>Needs:</strong> @needs</p>
+                            }
+                        </li>
+                    }
+                </ol>
+                <p class="exercise-note">Each link prepares the live flow and fills in the message. Nothing is sent until you press Send.</p>
+            </section>
             }
 
             @if (_stage.ConceptIds.Count > 0)
@@ -321,12 +328,19 @@
 </div>
 
 @code {
+    // The mark is visual only; the link's description announces it without changing the link's accessible name.
+    private static RenderFragment? TourMark(LearningStage stage) => stage.ShortTour
+        ? @<span class="tour-mark" title="Short tour" aria-hidden="true"></span>
+        : null;
+
+    private static string? TourDescription(LearningStage stage) => stage.ShortTour ? "tour-description" : null;
+
     private RenderFragment DiagramNode(string id)
     {
         var node = AgentLearningJourney.Node(id);
         var highlighted = _stage.HighlightedNodes.Contains(id);
         var nodeClass = $"map-node node-{id}{(highlighted ? " highlighted" : string.Empty)}";
-        var iconClass = $"node-icon icon-{(id is "model" or "loop-decision" or "foundry-model" ? "model" : "harness")}";
+        var iconClass = $"node-icon icon-{(id is "model" or "loop-decision" ? "model" : "harness")}";
         return @<div class="@nodeClass" data-node="@id">
             <span class="@iconClass" aria-hidden="true"></span>
             <strong>@node.Title</strong>

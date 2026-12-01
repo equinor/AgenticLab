@@ -2,6 +2,21 @@ namespace AgenticLab.Web.Learning;
 
 internal sealed class ToolCallingStory
 {
+    /// <summary>The five reveals of the tool-calls lesson; the six <see cref="Steps"/> are its on-demand worked example.</summary>
+    internal static IReadOnlyList<GuideStep> Reveals { get; } = Array.AsReadOnly<GuideStep>(
+    [
+        new("The harness describes a tool", "Before calling the model, the harness adds a tool description to the request: a name, what the tool does and what input it takes. The model sees the description, not the code."),
+        new("Answer", "Asked \"Who is the king of Norway?\", the model can answer from its training. It cannot check whether that is still true."),
+        new("Tool call", "Instead, the model can return a tool call: the tool's name and its input. This is still only text. Nothing has run."),
+        new("The harness runs it", "The harness checks the request, runs the tool and receives the result. The model has not seen the result yet; it gets it in the next request."),
+        new("Tools to know, tools to do", "Some tools only read, like a search. Others change something, like sending an email. Both are requested the same way, so checks matter most for the second kind."),
+    ]);
+
+    internal const string SearchDescription = "SearchWiki(query: string)\nSearch Wikipedia for articles matching a query.";
+    internal const string SearchCall = "SearchWiki(query: \"King of Norway\")";
+    internal const string SearchResult = "\"Monarchy of Norway\"\n\"Harald V\": King of Norway since 1991";
+    internal const string TrainedAnswer = "\"The king of Norway is Harald V.\"";
+
     internal const string Task = "Read Wikipedia's Alan Turing article and explain his contribution to computing.";
     internal const string ArticleContent = "Alan Turing was a British mathematician and computer scientist. His work helped establish the foundations of theoretical computer science and artificial intelligence.";
     internal const string Answer = "Alan Turing helped establish the foundations of theoretical computer science and artificial intelligence.\nSource: Wikipedia, Alan Turing (https://en.wikipedia.org/wiki/Alan_Turing).";

@@ -1,0 +1,9 @@
+{
+  "title": "Workflow",
+  "category": "core",
+  "summary": "An AI feature whose steps are fixed by code, with a model doing the work inside some of them. Unlike in an agent, the model does not choose the next step.",
+  "links": [
+    { "label": "Anthropic — Building effective agents", "url": "https://www.anthropic.com/research/building-effective-agents" },
+    { "label": "OpenAI Agents SDK — Agent orchestration", "url": "https://openai.github.io/openai-agents-python/multi_agent/" }
+  ]
+}

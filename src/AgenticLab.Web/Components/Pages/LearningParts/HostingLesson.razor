@@ -1,53 +1,104 @@
 @using AgenticLab.Web.Learning
 
-<section class="hosting-lesson" data-diagram="hosting" data-beat="@_story.Beat" aria-label="Agent hosting and operating models">
+<section class="hosting-lesson" data-diagram="hosting" data-beat="@_story.Beat" aria-label="Where agents run">
     <div class="reveal-controls" role="group" aria-label="Diagram reveals">
         <LabButton Label="Previous reveal" Icon="prev" IconOnly="true" Disabled="@(!_story.CanPrevious)" OnClick="() => _story.Move(-1)" />
-        <span class="beat-count">@(_story.Beat + 1) / @HostingStory.Captions.Count</span>
+        <span class="beat-count">@(_story.Beat + 1) / @HostingStory.Steps.Count</span>
         <LabButton Label="Next reveal" Icon="next" IconOnly="true" Disabled="@(!_story.CanNext)" OnClick="() => _story.Move(1)" />
         <LabButton Label="Show complete diagram" Icon="expand" Disabled="@(!_story.CanNext)" OnClick="_story.Complete" />
         <LabButton Label="Restart" Variant="quiet" Disabled="@(!_story.CanPrevious)" OnClick="_story.Restart" />
     </div>
-    <p class="caption" role="status" aria-live="polite" aria-atomic="true">@_story.Caption</p>
+    <p class="caption" role="status" aria-live="polite" aria-atomic="true">
+        <strong>@_story.Step.Title</strong>
+        <span>@_story.Step.Text</span>
+    </p>
 
-    <div class="option-picker" role="group" aria-label="Operating model">
-        @foreach (var option in HostingStory.Options)
-        {
-            <button type="button" aria-pressed="@((_story.Option == option).ToString().ToLowerInvariant())" @onclick="() => _story.SelectOption(option.Id)">@option.Label</button>
-        }
+    <div class="run-parts" role="group" aria-label="Client, harness with its tools, and model service">
+        <section class="run-part" data-part="client">
+            <h3><span class="host-icon client-icon" aria-hidden="true"></span>Client</h3>
+            <p>Where you type and read: a browser, an editor, a chat app or a terminal.</p>
+        </section>
+        <span class="run-link" aria-hidden="true">&harr;</span>
+        <section class="run-part" data-part="harness">
+            <h3><span class="host-icon runtime-icon" aria-hidden="true"></span>Harness and its tools</h3>
+            <p>Builds the context, runs the tools and keeps the history. On your machine, a server or a vendor's cloud.</p>
+        </section>
+        <span class="run-link" aria-hidden="true">&harr;</span>
+        <section class="run-part" data-part="model">
+            <h3><span class="host-icon model-icon" aria-hidden="true"></span>Model service</h3>
+            <p>Runs the model, usually a provider's API, sometimes a model on your own hardware.</p>
+        </section>
     </div>
-    <p class="task-fit">@_story.Option.Fit</p>
-    <dl class="hosting-map" aria-label="Runtime, model, access and ownership">
-        <div data-node="hosting-runtime" class="runtime"><dt><span class="host-icon runtime-icon" aria-hidden="true"></span>Harness</dt><dd>@_story.Option.Runtime</dd></div>
-        <div data-node="hosting-model" class="model"><dt><span class="host-icon model-icon" aria-hidden="true"></span>Model service</dt><dd>@_story.Option.Model</dd></div>
-        <div data-node="hosting-access" class="access"><dt><span class="host-icon runtime-icon" aria-hidden="true"></span>Tools and data</dt><dd>@_story.Option.Access</dd></div>
-        <div data-node="hosting-owner" class="owner"><dt><span class="host-icon runtime-icon" aria-hidden="true"></span>Operational owner</dt><dd>@_story.Option.Owner</dd></div>
-    </dl>
-    <dl class="decision-notes">
-        <div><dt>Trade-off</dt><dd>@_story.Option.Tradeoff</dd></div>
-        <div><dt>Available to you?</dt><dd>@_story.Option.Availability</dd></div>
-    </dl>
 
-    <section class="lesson-band vendor-examples" aria-labelledby="vendor-examples-title">
-        <h3 id="vendor-examples-title">Vendors and stacks</h3>
-        <p class="examples-note">Representative examples, not equivalent products or an approved vendor list. A framework builds the agent; a runtime hosts it; a product provides a ready-made experience. Offerings can span categories.</p>
-        <div class="example-list" @key="_story.Option.Id">
-            @foreach (var example in _story.CurrentExamples)
-            {
-                <details class="vendor-example" @key="example.Name">
-                    <summary><span class="example-name">@example.Name</span><span class="example-meta">@example.Vendor &middot; @example.Kind</span></summary>
-                    <div class="example-detail">
-                        <p>@example.Detail</p>
-                        <a href="@example.Url" target="_blank" rel="noopener noreferrer">Official source<span class="sr-only"> for @example.Name (opens in a new tab)</span></a>
-                    </div>
-                </details>
-            }
-        </div>
-        <p class="examples-note">Sources checked 17 September 2026. Features, names, licenses, regions and access can change. Local framework execution does not imply a local model, and a listed product does not imply unattended operation.</p>
+    <section class="lesson-band" hidden="@(_story.Beat < 1)" aria-labelledby="data-title">
+        <h3 id="data-title">What leaves your machine</h3>
+        <ul class="data-flows">
+            <li><strong>To the model service:</strong> the whole context of every round: instructions, history, file contents and tool results.</li>
+            <li><strong>To each tool:</strong> the input of the call, wherever that tool runs.</li>
+            <li><strong>With the harness:</strong> conversation history and saved notes, wherever the harness stores them.</li>
+        </ul>
+        <p class="constraint">A local harness with a remote model still sends the context off your machine. Parts can also mix: a cloud harness can call a tool inside your company network through a secured connection. Connectivity alone does not grant permission.</p>
     </section>
 
-    <section class="lesson-band" hidden="@(_story.Beat < 1)" aria-labelledby="execution-title">
-        <h3 id="execution-title">How work starts is a separate choice</h3>
+    <section class="lesson-band" hidden="@(_story.Beat < 2)" aria-labelledby="options-title">
+        <h3 id="options-title">Four operating models</h3>
+        <div class="option-picker" role="group" aria-label="Operating model">
+            @foreach (var option in HostingStory.Options)
+            {
+                <button type="button" aria-pressed="@((_story.Option == option).ToString().ToLowerInvariant())" @onclick="() => _story.SelectOption(option.Id)">@option.Label</button>
+            }
+        </div>
+        <p class="task-fit">@_story.Option.Fit</p>
+        <dl class="hosting-map" aria-label="Runtime, model, access and ownership">
+            <div data-node="hosting-runtime" class="runtime"><dt><span class="host-icon runtime-icon" aria-hidden="true"></span>Harness</dt><dd>@_story.Option.Runtime</dd></div>
+            <div data-node="hosting-model" class="model"><dt><span class="host-icon model-icon" aria-hidden="true"></span>Model service</dt><dd>@_story.Option.Model</dd></div>
+            <div data-node="hosting-access" class="access"><dt><span class="host-icon runtime-icon" aria-hidden="true"></span>Tools and data</dt><dd>@_story.Option.Access</dd></div>
+            <div data-node="hosting-owner" class="owner"><dt><span class="host-icon runtime-icon" aria-hidden="true"></span>Operational owner</dt><dd>@_story.Option.Owner</dd></div>
+        </dl>
+        <dl class="decision-notes">
+            <div><dt>Trade-off</dt><dd>@_story.Option.Tradeoff</dd></div>
+            <div><dt>Available to you?</dt><dd>@_story.Option.Availability</dd></div>
+        </dl>
+
+        <details class="vendor-examples" @key="_story.Option.Id">
+            <summary>Vendors and stacks for this operating model (@_story.CurrentExamples.Count())</summary>
+            <p class="examples-note">Representative examples, not equivalent products or an approved vendor list. A framework builds the agent; a runtime hosts it; a product provides a ready-made experience. Offerings can span categories.</p>
+            <div class="example-list">
+                @foreach (var example in _story.CurrentExamples)
+                {
+                    <details class="vendor-example" @key="example.Name">
+                        <summary><span class="example-name">@example.Name</span><span class="example-meta">@example.Vendor &middot; @example.Kind</span></summary>
+                        <div class="example-detail">
+                            <p>@example.Detail</p>
+                            <a href="@example.Url" target="_blank" rel="noopener noreferrer">Official source<span class="sr-only"> for @example.Name (opens in a new tab)</span></a>
+                        </div>
+                    </details>
+                }
+            </div>
+            <p class="examples-note">@HostingStory.SourcesChecked Features, names, licenses, regions and access can change. Local framework execution does not imply a local model, and a listed product does not imply unattended operation.</p>
+        </details>
+    </section>
+
+    <section class="lesson-band" hidden="@(_story.Beat < 3)" aria-labelledby="identity-title">
+        <h3 id="identity-title">As whom</h3>
+        <div class="control-grid">
+            <section>
+                <h4>Identity</h4>
+                <p>Your account, a service account or the vendor's. The agent can reach what that identity can reach.</p>
+            </section>
+            <section>
+                <h4>Approval</h4>
+                <p>Decides whether one action runs. A person or a rule says yes or no.</p>
+            </section>
+            <section>
+                <h4>Environment</h4>
+                <p>Decides what a running action can reach: files, network, credentials. A sandbox narrows it.</p>
+            </section>
+        </div>
+    </section>
+
+    <section class="lesson-band" hidden="@(_story.Beat < 4)" aria-labelledby="trigger-title">
+        <h3 id="trigger-title">Started by what</h3>
         <label class="trigger-picker">Trigger
             <select value="@_story.Trigger" @onchange="args => _story.SelectTrigger(args.Value?.ToString())">
                 @foreach (var trigger in HostingStory.Triggers)
@@ -56,28 +107,22 @@
                 }
             </select>
         </label>
-        <p class="trigger-detail">@_story.TriggerDetail</p>
-        <p><strong>Supervision:</strong> an attended run keeps a person involved; an unattended run needs explicit limits and escalation. In this example, recommendations still require human approval before publication, regardless of the trigger.</p>
-        <p><strong>Hybrid:</strong> a cloud harness can call a tool inside your company network through an explicitly secured connection. The model, harness and tools need not run on the same machine. Connectivity alone does not grant permission.</p>
-        <p class="constraint">A trigger is a design choice, not a promised feature of every product. Verify scheduling, event delivery and durable approval support in the chosen runtime.</p>
+        <p class="trigger-detail" aria-live="polite">@_story.TriggerDetail</p>
     </section>
 
-    <section class="lesson-band" hidden="@(_story.Beat < 2)" aria-labelledby="readiness-title">
-        <h3 id="readiness-title">From experiment to an operated service</h3>
-        <p>This is one possible development path, not a ladder every agent must climb. The operating model above and the responsibilities below are independent.</p>
-        <div class="readiness-picker" role="group" aria-label="Operational readiness">
-            @foreach (var level in HostingStory.ReadinessLevels)
-            {
-                <button type="button" aria-pressed="@((_story.Readiness == level).ToString().ToLowerInvariant())" @onclick="() => _story.SelectReadiness(level.Id)">@level.Label</button>
-            }
+    <section class="lesson-band" hidden="@(_story.Beat < 5)" aria-labelledby="supervision-title">
+        <h3 id="supervision-title">Watched or not</h3>
+        <div class="control-grid">
+            <section>
+                <h4>Watched</h4>
+                <p>A person sees the run and can approve, redirect or stop it.</p>
+            </section>
+            <section>
+                <h4>Unattended</h4>
+                <p>Nobody is there to approve. The run needs limits, rules in place of approvals, and a place to report what it did.</p>
+            </section>
         </div>
-        <dl class="readiness-details">
-            <div><dt>Identity and access</dt><dd>@_story.Readiness.Identity</dd></div>
-            <div><dt>State and isolation</dt><dd>@_story.Readiness.State</dd></div>
-            <div><dt>Reliability and cost</dt><dd>@_story.Readiness.Reliability</dd></div>
-            <div><dt>Controls and release</dt><dd>@_story.Readiness.Control</dd></div>
-        </dl>
-        <p class="constraint">Moving code does not move its permissions, files, sessions or secrets. Validate tool compatibility, data residency, network access and recovery in the target environment. Product configurations may need redesign, not redeployment.</p>
+        <p class="constraint">A trigger is a design choice, not a feature of every product. Check scheduling, event delivery and durable approval support in the chosen runtime.</p>
     </section>
 </section>
 

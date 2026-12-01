@@ -14,7 +14,9 @@ harness establishes the ground rules every turn runs under:
 - Prefer tools over memory when a tool can get the real answer.
 - Be concise and transparent about what you did.
 
-Because it is sent on *every* request, the model can never "forget" these rules mid-run.
+Because it is sent with *every* request, it does not drop out of the context as a
+conversation grows. The model can still misread or ignore it: a system prompt is guidance, not
+enforcement.
 
 ## In this application (Agentic Lab)
 

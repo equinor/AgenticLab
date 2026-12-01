@@ -1,0 +1,10 @@
+{
+  "title": "Sub-agents",
+  "category": "core",
+  "summary": "An agent that another agent hands a sub-task to. It works with its own instructions, tools and context; only the task goes in and only the result comes back.",
+  "links": [
+    { "label": "VS Code — Understand AI agents", "url": "https://code.visualstudio.com/docs/agents/concepts/agents" },
+    { "label": "OpenAI Agents SDK — Agent orchestration", "url": "https://openai.github.io/openai-agents-python/multi_agent/" },
+    { "label": "Anthropic — Effective context engineering for AI agents", "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" }
+  ]
+}

@@ -28,16 +28,16 @@ internal sealed class HostingStory
             "An agent loop that runs in your process with supported model providers. Amazon Bedrock AgentCore Runtime is a separate hosting option, not a requirement for using the SDK.",
             "https://github.com/strands-agents/harness-sdk", ["local", "service"]),
         new("LangGraph", "LangChain", "Orchestration framework",
-            "Build stateful agent and workflow code for a local process or your service. LangSmith Deployment adds deployment infrastructure; tracing with LangSmith alone does not host your agent.",
+            "Build stateful agent and workflow code for a local process or your service. LangSmith Agent Server adds deployment infrastructure; tracing with LangSmith alone does not host your agent.",
             "https://docs.langchain.com/oss/python/langgraph/overview", ["local", "service"]),
         new("n8n (self-hosted)", "n8n", "Workflow platform",
             "Run n8n locally for experiments or on your own infrastructure. You operate its deployment and credentials. Workflows can include AI steps; not every workflow is an agent. Edition and license limits apply.",
             "https://docs.n8n.io/choose-how-to-use-n8n.md", ["local", "service"]),
         new("Microsoft 365 Copilot", "Microsoft", "Workplace product",
-            "Extend the Microsoft 365 experience with agents and approved work-data connections. Publishing an externally hosted agent here does not move its runtime into the product.",
-            "https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/overview", ["product"]),
+            "Extend supported Microsoft 365 Copilot experiences with plugins that package skills, tools such as MCP servers and connectors, and agents. Publishing a plugin does not host its remote MCP server or move an externally hosted runtime into the product.",
+            "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/overview", ["product"]),
         new("Copilot Studio", "Microsoft", "Low-code agent platform",
-            "Build and publish agents and workflows through a managed authoring product, including Microsoft 365 extensions and other channels. This is not Microsoft Agent Framework or unrestricted hosting for arbitrary code.",
+            "Build agents and workflows in a managed authoring product and publish them to Microsoft Teams, Microsoft Copilot, websites and other channels. This is not Microsoft Agent Framework or unrestricted hosting for arbitrary code.",
             "https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio", ["product"]),
         new("ChatGPT GPTs", "OpenAI", "Product customization",
             "Customize a ChatGPT experience with instructions, knowledge and supported capabilities. A GPT is not an OpenAI Agents SDK application that you deploy to your own server.",
@@ -46,7 +46,7 @@ internal sealed class HostingStory
             "Build and share workflow-oriented agents within ChatGPT, with connected tools and administrator controls. Check eligible plans and preview availability; this is distinct from a custom SDK service.",
             "https://openai.com/business/workspace-agents/", ["product"]),
         new("Gemini Gems", "Google", "Product customization",
-            "Configure a Gemini Apps experience for repeat tasks and guidance. Gems are not ADK applications or a general-purpose cloud host; tool use and autonomy depend on the product's supported capabilities.",
+            "Customized Gemini experiences for repeat tasks, now being replaced by skills: on personal Google Accounts, Gems became read-only on 17 November 2026 and are scheduled for removal on 17 December 2026; Workspace accounts follow in 2027. Neither is an ADK application or a general-purpose cloud host.",
             "https://support.google.com/gemini/answer/15236321", ["product"]),
         new("n8n Cloud", "n8n", "Hosted workflow product",
             "Author workflows in n8n while n8n operates the infrastructure. You still manage connections, credentials and workflow behavior. Self-hosted n8n moves those infrastructure duties to your team.",
@@ -63,8 +63,8 @@ internal sealed class HostingStory
         new("Claude Managed Agents", "Anthropic", "Managed harness (beta)",
             "A hosted API for a configurable agent harness and sessions, separate from Claude Agent SDK. Cloud and self-hosted sandbox options have different responsibilities; check beta behavior and retention requirements.",
             "https://platform.claude.com/docs/en/managed-agents/overview", ["managed"]),
-        new("LangSmith Deployment", "LangChain", "Deployment platform",
-            "Cloud provides managed agent hosting; self-hosted and hybrid options place some or all runtime duties on your infrastructure. Check plan requirements. LangGraph is an authoring option, not the hosting service itself.",
+        new("LangSmith Agent Server", "LangChain", "Deployment platform",
+            "LangChain manages hosting on Cloud; hybrid, self-hosted and standalone options place some or all runtime duties on your infrastructure. Check plan requirements. Agent Server is framework-agnostic, so LangGraph is an authoring option, not the hosting service itself.",
             "https://docs.langchain.com/langsmith/deployments", ["service", "managed"]),
     ]);
 
@@ -123,23 +123,29 @@ internal sealed class HostingStory
             "Route recommendations to a durable approval step before publication, including timeout, rejection and escalation paths."),
     ]);
 
-    internal static IReadOnlyList<string> Captions { get; } = Array.AsReadOnly<string>(
+    /// <summary>The reveals of the where-to-run lesson.</summary>
+    internal static IReadOnlyList<GuideStep> Steps { get; } = Array.AsReadOnly<GuideStep>(
     [
-        "One task: review a report and prepare recommendations. Compare where its parts run and who owns them.",
-        "Location, trigger and supervision are separate choices. Cloud does not mean autonomous; local does not mean human-operated.",
-        "Local development is one route, not a requirement. Start in a product or platform when that fits; test in the target environment before rollout.",
+        new("Three parts, three places", "The client you look at, the harness with its tools, and the model service. Each can run somewhere else."),
+        new("What leaves your machine", "The whole context goes to the model service in every round. A tool call sends its input to wherever the tool runs. History and notes stay where the harness stores them."),
+        new("Four operating models", "One task: review a report and prepare recommendations. Compare where its harness runs and who operates it."),
+        new("As whom", "The agent acts with the identity the harness runs under. An approval decides whether an action runs; the environment decides what it can reach."),
+        new("Started by what", "A person, a schedule or an event can start the work. The trigger is a separate choice from where the agent runs."),
+        new("Watched or not", "An unattended run cannot wait for an approval. It needs limits, rules instead of approvals, and a place to report what it did."),
     ]);
+
+    /// <summary>When the hosting sources were last checked; the OpenAI and Anthropic pages could not be reached on that date.</summary>
+    internal const string SourcesChecked = "Sources checked 1 December 2026; OpenAI and Anthropic entries last checked 17 September 2026.";
 
     internal static IReadOnlyList<string> Triggers { get; } = Array.AsReadOnly<string>(["User request", "Schedule", "Event"]);
 
     internal HostingOption Option { get; private set; } = Options[0];
     internal IEnumerable<HostingExample> CurrentExamples => Examples.Where(example => example.OptionIds.Contains(Option.Id));
-    internal HostingReadiness Readiness { get; private set; } = ReadinessLevels[0];
     internal string Trigger { get; private set; } = Triggers[0];
     internal int Beat { get; private set; }
     internal bool CanPrevious => Beat > 0;
-    internal bool CanNext => Beat < Captions.Count - 1;
-    internal string Caption => Captions[Beat];
+    internal bool CanNext => Beat < Steps.Count - 1;
+    internal GuideStep Step => Steps[Beat];
     internal string TriggerDetail => Trigger switch
     {
         "Schedule" => "A scheduler starts the review at a chosen time. It needs a running host, scoped credentials and a plan for missed or overlapping runs.",
@@ -148,9 +154,8 @@ internal sealed class HostingStory
     };
 
     internal void SelectOption(string? id) => Option = Options.FirstOrDefault(option => option.Id == id) ?? Option;
-    internal void SelectReadiness(string? id) => Readiness = ReadinessLevels.FirstOrDefault(level => level.Id == id) ?? Readiness;
     internal void SelectTrigger(string? trigger) => Trigger = Triggers.Contains(trigger) ? trigger! : Trigger;
-    internal void Move(int offset) => Beat = (int)Math.Clamp((long)Beat + offset, 0, Captions.Count - 1);
-    internal void Complete() => Beat = Captions.Count - 1;
+    internal void Move(int offset) => Beat = (int)Math.Clamp((long)Beat + offset, 0, Steps.Count - 1);
+    internal void Complete() => Beat = Steps.Count - 1;
     internal void Restart() => Beat = 0;
 }

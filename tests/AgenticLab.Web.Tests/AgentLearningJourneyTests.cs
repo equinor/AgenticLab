@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using AgenticLab.Web;
+using AgenticLab.Web.Flow;
 using AgenticLab.Web.Learning;
 using Xunit;
 
@@ -100,68 +101,88 @@ public sealed class AgentLearningJourneyTests
         });
     }
 
-    /// <summary>The teaching vocabulary separates model decisions from host-managed execution.</summary>
+    /// <summary>The teaching vocabulary separates model decisions from harness-managed execution.</summary>
     [Fact]
     public void AgentDefinition_DistinguishesHostAndModel()
     {
         var stage = AgentLearningJourney.Resolve("model-to-agent");
         Assert.Contains("Agent = Harness + Model", stage.Takeaway);
         Assert.Equal("Harness", AgentLearningJourney.Node("harness").Title);
-        Assert.Equal("Context management", AgentLearningJourney.Resolve("inside-the-harness").Title);
+        Assert.Equal("Context", AgentLearningJourney.Resolve("inside-the-harness").Title);
         Assert.Equal("Execution", AgentLearningJourney.Node("loop-execute").Title);
         Assert.Contains("Generates responses", AgentLearningJourney.Node("model").Detail);
     }
 
-    /// <summary>Visible stages retain their identifiers and exclude the product-specific lesson.</summary>
+    /// <summary>Lessons build outward from the model's limits; existing identifiers keep their permalinks.</summary>
     [Fact]
     public void Stages_PreserveOrderedPermalinks()
     {
         Assert.Equal(
-                ["why-agents", "model-to-agent", "inside-the-harness", "tool-calling", "agent-loop", "anatomy-of-agent", "agents-everywhere", "agent-landscape", "wider-ecosystem", "where-to-run", "run-and-improve", "what-can-go-wrong"],
+            ["why-agents", "model-limits", "prompts",
+             "model-to-agent", "tool-calling", "agent-loop", "checks-and-limits", "chat-workflow-agent",
+             "inside-the-harness", "context-sources", "context-window", "memory",
+             "wider-ecosystem", "mcp-servers", "delegation",
+             "customizing", "skills", "anatomy-of-agent", "agents-everywhere",
+             "engineering-layers", "long-running-work", "several-agents",
+             "where-to-run", "run-and-improve",
+             "what-can-go-wrong"],
             AgentLearningJourney.Stages.Select(stage => stage.Id).ToArray());
     }
 
-    /// <summary>Agent, shared foundations and hosting group their subtopics without changing lesson order.</summary>
+    /// <summary>Eight chapters group their subtopics without changing the reading order.</summary>
     [Fact]
     public void Hierarchy_GroupsSubtopicsWithoutChangingReadingOrder()
     {
         Assert.Equal(
-            ["why-agents", "model-to-agent", "agents-everywhere", "where-to-run", "what-can-go-wrong"],
+            ["why-agents", "model-to-agent", "inside-the-harness", "wider-ecosystem", "customizing", "engineering-layers", "where-to-run", "what-can-go-wrong"],
             AgentLearningJourney.RootStages.Select(stage => stage.Id).ToArray());
-        Assert.Equal(
-            ["inside-the-harness", "tool-calling", "agent-loop", "anatomy-of-agent"],
-            AgentLearningJourney.Children("model-to-agent").Select(stage => stage.Id).ToArray());
-        Assert.Equal(
-            ["agent-landscape", "wider-ecosystem"],
-            AgentLearningJourney.Children("agents-everywhere").Select(stage => stage.Id).ToArray());
-        Assert.Equal(
-            ["run-and-improve"],
-            AgentLearningJourney.Children("where-to-run").Select(stage => stage.Id).ToArray());
-        Assert.Empty(AgentLearningJourney.Children("why-agents"));
-        Assert.Empty(AgentLearningJourney.Children("what-can-go-wrong"));
-        Assert.Equal(12, AgentLearningJourney.Stages.Count);
+        Assert.Equal(["model-limits", "prompts"], Children("why-agents"));
+        Assert.Equal(["tool-calling", "agent-loop", "checks-and-limits", "chat-workflow-agent"], Children("model-to-agent"));
+        Assert.Equal(["context-sources", "context-window", "memory"], Children("inside-the-harness"));
+        Assert.Equal(["mcp-servers", "delegation"], Children("wider-ecosystem"));
+        Assert.Equal(["skills", "anatomy-of-agent", "agents-everywhere"], Children("customizing"));
+        Assert.Equal(["long-running-work", "several-agents"], Children("engineering-layers"));
+        Assert.Equal(["run-and-improve"], Children("where-to-run"));
+        Assert.Empty(Children("what-can-go-wrong"));
+        Assert.Equal(25, AgentLearningJourney.Stages.Count);
         Assert.Equal(AgentLearningJourney.Stages,
             AgentLearningJourney.RootStages.SelectMany(root => new[] { root }.Concat(AgentLearningJourney.Children(root.Id))).ToArray());
-        Assert.Equal("inside-the-harness", AgentLearningJourney.Move("model-to-agent", 1).Id);
-        Assert.Equal("agents-everywhere", AgentLearningJourney.Move("anatomy-of-agent", 1).Id);
-        Assert.Equal("anatomy-of-agent", AgentLearningJourney.Move("agents-everywhere", -1).Id);
+        Assert.Equal("tool-calling", AgentLearningJourney.Move("model-to-agent", 1).Id);
+        Assert.Equal("inside-the-harness", AgentLearningJourney.Move("chat-workflow-agent", 1).Id);
+        Assert.Equal("chat-workflow-agent", AgentLearningJourney.Move("inside-the-harness", -1).Id);
+
+        static string[] Children(string id) => AgentLearningJourney.Children(id).Select(stage => stage.Id).ToArray();
     }
 
     /// <summary>Root and child numbering shares the same hierarchy as the navigation rail.</summary>
     [Theory]
     [InlineData("why-agents", "1")]
+    [InlineData("model-limits", "1.1")]
+    [InlineData("prompts", "1.2")]
     [InlineData("model-to-agent", "2")]
-    [InlineData("inside-the-harness", "2.1")]
-    [InlineData("tool-calling", "2.2")]
-    [InlineData("agent-loop", "2.3")]
-    [InlineData("anatomy-of-agent", "2.4")]
-    [InlineData("agents-everywhere", "3")]
-    [InlineData("agent-landscape", "3.1")]
-    [InlineData("wider-ecosystem", "3.2")]
-    [InlineData("where-to-run", "4")]
-    [InlineData("run-and-improve", "4.1")]
-    [InlineData("what-can-go-wrong", "5")]
-    [InlineData("AGENT-LOOP", "2.3")]
+    [InlineData("tool-calling", "2.1")]
+    [InlineData("agent-loop", "2.2")]
+    [InlineData("checks-and-limits", "2.3")]
+    [InlineData("chat-workflow-agent", "2.4")]
+    [InlineData("inside-the-harness", "3")]
+    [InlineData("context-sources", "3.1")]
+    [InlineData("context-window", "3.2")]
+    [InlineData("memory", "3.3")]
+    [InlineData("wider-ecosystem", "4")]
+    [InlineData("mcp-servers", "4.1")]
+    [InlineData("delegation", "4.2")]
+    [InlineData("customizing", "5")]
+    [InlineData("skills", "5.1")]
+    [InlineData("anatomy-of-agent", "5.2")]
+    [InlineData("agents-everywhere", "5.3")]
+    [InlineData("agent-landscape", "5.3")]
+    [InlineData("engineering-layers", "6")]
+    [InlineData("long-running-work", "6.1")]
+    [InlineData("several-agents", "6.2")]
+    [InlineData("where-to-run", "7")]
+    [InlineData("run-and-improve", "7.1")]
+    [InlineData("what-can-go-wrong", "8")]
+    [InlineData("AGENT-LOOP", "2.2")]
     [InlineData("map-to-foundry", "1")]
     [InlineData(null, "1")]
     public void Hierarchy_NumbersRootsAndSubtopics(string? stageId, string expected)
@@ -169,15 +190,16 @@ public sealed class AgentLearningJourneyTests
         Assert.Equal(expected, AgentLearningJourney.Number(stageId));
     }
 
-    /// <summary>Intro slides match their diagrams, with valid connections and progressively added actors.</summary>
+    /// <summary>Intro slides match their diagrams, with distinct titles, valid connections and progressively added actors.</summary>
     [Fact]
     public void Introduction_HasAlignedSlidesAndValidDiagramExchanges()
     {
         var steps = AgentLearningJourney.IntroductionSteps;
         var diagrams = AgentLearningJourney.IntroductionDiagrams;
-        Assert.Equal(["chatbot", "agent", "chat-interface", "chat-to-agent"], steps.Select(step => step.Id).ToArray());
+        Assert.Equal(["chatbot", "model", "limits", "chat-interface", "chat-to-agent"], steps.Select(step => step.Id).ToArray());
         Assert.Equal(steps.Select(step => step.Id), diagrams.Select(diagram => diagram.Id));
-        Assert.Equal([2, 3, 4, 4], diagrams.Select(diagram => diagram.Actors.Count).ToArray());
+        Assert.Equal(steps.Count, steps.Select(step => step.Title).Distinct().Count());
+        Assert.Equal([2, 3, 3, 4, 4], diagrams.Select(diagram => diagram.Actors.Count).ToArray());
 
         foreach (var diagram in diagrams)
         {
@@ -202,6 +224,16 @@ public sealed class AgentLearningJourneyTests
     public void Resolve_FallsBackToFirstStage(string? id)
     {
         Assert.Same(AgentLearningJourney.Stages[0], AgentLearningJourney.Resolve(id));
+    }
+
+    /// <summary>The merged landscape lesson's permalink opens the products lesson that absorbed it.</summary>
+    [Theory]
+    [InlineData("agent-landscape")]
+    [InlineData("AGENT-LANDSCAPE")]
+    public void Resolve_MapsRetiredLandscapeToProducts(string id)
+    {
+        Assert.Equal("agents-everywhere", AgentLearningJourney.Resolve(id).Id);
+        Assert.Equal("anatomy-of-agent", AgentLearningJourney.Move(id, -1).Id);
     }
 
     /// <summary>Query-string identifiers accept mixed casing.</summary>
@@ -272,15 +304,16 @@ public sealed class AgentLearningJourneyTests
         }
     }
 
-    /// <summary>Demo actions are limited to the local flow page (optionally deep-linked) and stage URLs remain predictable.</summary>
+    /// <summary>Only the security lesson keeps a footer action, and stage URLs remain predictable.</summary>
     [Fact]
     public void DemoActions_OnlyNavigateToExistingLocalPages()
     {
         foreach (var stage in AgentLearningJourney.Stages)
         {
+            Assert.Equal(stage.Id == "what-can-go-wrong", stage.ActionHref is not null);
             if (stage.ActionHref is not null)
             {
-                Assert.True(stage.ActionHref == "/flow" || stage.ActionHref.StartsWith("/flow?", StringComparison.Ordinal), stage.ActionHref);
+                Assert.StartsWith("/flow?", stage.ActionHref);
                 Assert.False(string.IsNullOrWhiteSpace(stage.ActionLabel));
             }
 
@@ -288,21 +321,61 @@ public sealed class AgentLearningJourneyTests
         }
     }
 
-    /// <summary>Only the tool-calling lesson pre-selects the Wikipedia agent, technical view, disabled tools and a question; nothing is auto-sent.</summary>
+    /// <summary>Every lesson with a live counterpart prepares the Default app's flow page; links never send.</summary>
+    [Fact]
+    public void Exercises_PrepareLiveFlowWithoutSending()
+    {
+        string[] withoutExercises = ["why-agents", "model-to-agent", "anatomy-of-agent", "engineering-layers", "what-can-go-wrong"];
+        foreach (var stage in AgentLearningJourney.Stages)
+        {
+            Assert.Equal(!withoutExercises.Contains(stage.Id), stage.Exercises.Count > 0);
+            foreach (var exercise in stage.Exercises)
+            {
+                Assert.All(new[] { exercise.Title, exercise.Task }, value => Assert.False(string.IsNullOrWhiteSpace(value)));
+                Assert.InRange(exercise.LookFor.Count, 1, 4);
+                Assert.StartsWith("/flow?", exercise.Href);
+                Assert.Equal("default", exercise.Link.Host);
+                Assert.Equal(DiagramPreset.Technical, exercise.Link.View);
+                Assert.All(exercise.Link.Breakpoints ?? [], kind => Assert.Contains(RunOptions.BreakpointOptions, option => option.Kind == kind));
+            }
+
+            Assert.Equal(stage.Exercises.Count, stage.Exercises.Select(exercise => exercise.Title).Distinct().Count());
+        }
+    }
+
+    /// <summary>The tool-calls lesson asks the Wikipedia agent the same question with its tools off, then on with a pause before the tool.</summary>
     [Fact]
     public void ToolCallingStage_DeepLinksToPreparedFlow()
     {
         var stage = AgentLearningJourney.Resolve("tool-calling");
 
-        Assert.Equal("Show in live flow", stage.ActionLabel);
-        Assert.StartsWith("/flow?", stage.ActionHref);
-        Assert.Contains("agent=WikiAssistant", stage.ActionHref);
-        Assert.Contains("view=technical", stage.ActionHref);
-        Assert.Contains("tools=-SearchWiki%2C-GetWikiPage", stage.ActionHref);
-        Assert.Contains("prompt=Who%20is%20the%20king%20of%20Norway", stage.ActionHref);
-        Assert.DoesNotContain("host=", stage.ActionHref);
-        Assert.Equal("/flow", AgentLearningJourney.Resolve("agent-loop").ActionHref);
-        Assert.Equal("/flow", AgentLearningJourney.Resolve("run-and-improve").ActionHref);
+        Assert.Equal(2, stage.Exercises.Count);
+        Assert.All(stage.Exercises, exercise =>
+        {
+            Assert.Equal("WikiAssistant", exercise.Link.Agent);
+            Assert.Contains("agent=WikiAssistant", exercise.Href);
+            Assert.Contains("view=technical", exercise.Href);
+            Assert.Contains("prompt=Who%20is%20the%20king%20of%20Norway%3F", exercise.Href);
+        });
+        var (toolsOff, toolsOn) = (stage.Exercises[0], stage.Exercises[1]);
+        Assert.Contains("tools=-SearchWiki%2C-GetWikiPage", toolsOff.Href);
+        Assert.Null(toolsOff.Link.Breakpoints);
+        Assert.Null(toolsOn.Link.Tools);
+        Assert.Contains("breakpoints=before-tool", toolsOn.Href);
+        Assert.Null(stage.ActionHref);
+    }
+
+    /// <summary>The tool-server lesson asks the MCP-backed agent the question that the model alone could not answer.</summary>
+    [Fact]
+    public void ToolServerStage_ReusesTheModelOnlyQuestion()
+    {
+        var withServer = Assert.Single(AgentLearningJourney.Resolve("mcp-servers").Exercises);
+        var modelOnly = Assert.Single(AgentLearningJourney.Resolve("model-limits").Exercises);
+
+        Assert.Equal("TimeKeeper", withServer.Link.Agent);
+        Assert.Equal("ChatAgent", modelOnly.Link.Agent);
+        Assert.Equal("What time is it now?", withServer.Link.Prompt);
+        Assert.Equal(withServer.Link.Prompt, modelOnly.Link.Prompt);
     }
 
     /// <summary>The security lesson deep-links to the Security Lab's exfiltration scenario with a before-tool breakpoint; nothing is auto-sent.</summary>
@@ -324,7 +397,7 @@ public sealed class AgentLearningJourneyTests
         Assert.Equal("/learn?stage=what-can-go-wrong", AgentLearningJourney.Href(stage.Id));
     }
 
-    /// <summary>The loop lesson distinguishes decisions, execution, observations and the answer exit.</summary>
+    /// <summary>The loop lesson distinguishes decisions, execution, observations and the answer exit, and steps through a real run.</summary>
     [Fact]
     public void LoopStage_FocusesOnExecutionCycle()
     {
@@ -332,8 +405,8 @@ public sealed class AgentLearningJourneyTests
 
         Assert.Equal(["loop-context", "loop-decision", "loop-execute", "loop-answer"], stage.HighlightedNodes.ToArray());
         Assert.Equal(["reasoning", "tools", "context"], stage.ConceptIds.ToArray());
-        Assert.Equal("/flow", stage.ActionHref);
-        Assert.False(stage.PlatformMap);
+        Assert.Equal(FlowMode.Manual, Assert.Single(stage.Exercises).Link.Mode);
+        Assert.Null(stage.ActionHref);
     }
 
     /// <summary>The introductory lesson uses its concise title while preserving existing bookmarks.</summary>
@@ -344,47 +417,59 @@ public sealed class AgentLearningJourneyTests
         Assert.Equal("/learn?stage=model-to-agent", AgentLearningJourney.Href(AgentLearningJourney.Resolve("model-to-agent").Id));
     }
 
-    /// <summary>Navigation skips hidden content and numbers the final visible stage consecutively.</summary>
+    /// <summary>Thirteen lessons form the short tour, including every chapter overview except the engineering layers.</summary>
     [Fact]
-    public void Navigation_SkipsHiddenFoundryStage()
+    public void ShortTour_MarksPresentableLessons()
     {
-        Assert.Equal("run-and-improve", AgentLearningJourney.Move("where-to-run", 1).Id);
-        Assert.Equal("run-and-improve", AgentLearningJourney.Move("what-can-go-wrong", -1).Id);
-        Assert.Equal(11, AgentLearningJourney.IndexOf("what-can-go-wrong"));
-        Assert.All(AgentLearningJourney.Stages, stage => Assert.False(stage.Hidden));
+        Assert.Equal(
+            ["why-agents", "model-limits", "model-to-agent", "tool-calling", "agent-loop", "checks-and-limits", "chat-workflow-agent",
+             "inside-the-harness", "wider-ecosystem", "customizing", "anatomy-of-agent", "where-to-run", "what-can-go-wrong"],
+            AgentLearningJourney.Stages.Where(stage => stage.ShortTour).Select(stage => stage.Id).ToArray());
+        Assert.Equal(13, AgentLearningJourney.ShortTourCount);
     }
 
-    /// <summary>Each visible lesson selects only its own nodes and is not a product-specific platform mapping.</summary>
+    /// <summary>Lessons drawn by a dedicated component declare the nodes they draw; data-driven lessons declare none.</summary>
     [Theory]
-    [InlineData("agent-landscape", "harness,model")]
-    [InlineData("agents-everywhere", "harness,model")]
     [InlineData("model-to-agent", "harness,model")]
-    [InlineData("tool-calling", "model,harness,execution-controls")]
-    [InlineData("inside-the-harness", "context-management,instructions,harness-context,context-history,context-results,available-tools")]
-    [InlineData("anatomy-of-agent", "instructions,available-tools,anatomy-persona,anatomy-selected-tools,anatomy-settings,execution-controls,anatomy-task,anatomy-custom-instructions,anatomy-skills")]
+    [InlineData("tool-calling", "harness,model,wikipedia-tool")]
     [InlineData("agent-loop", "loop-context,loop-decision,loop-execute,loop-answer")]
-    [InlineData("wider-ecosystem", "connected-agent,mcp-tools,a2a-agent")]
+    [InlineData("anatomy-of-agent", "instructions,available-tools,anatomy-persona,anatomy-selected-tools,anatomy-settings,execution-controls,anatomy-task,anatomy-custom-instructions,anatomy-skills")]
     [InlineData("where-to-run", "hosting-runtime,hosting-model,hosting-access,hosting-owner")]
     [InlineData("what-can-go-wrong", "attack-injection,attack-exfiltration,attack-poisoning,attack-image,attack-command")]
-    [InlineData("run-and-improve", "lifecycle-run,lifecycle-observe,lifecycle-evaluate,lifecycle-improve")]
+    [InlineData("inside-the-harness", "")]
+    [InlineData("wider-ecosystem", "")]
+    [InlineData("run-and-improve", "")]
     public void Stage_SelectsOnlyItsFocusedNodes(string stageId, string expectedNodeIds)
     {
-        var expectedNodes = expectedNodeIds.Split(',');
-        var stage = AgentLearningJourney.Resolve(stageId);
-        Assert.Equal(expectedNodes, stage.HighlightedNodes.ToArray());
-        Assert.False(stage.PlatformMap);
-        Assert.InRange(stage.ConceptIds.Count, 1, 4);
+        Assert.Equal(expectedNodeIds.Split(',', StringSplitOptions.RemoveEmptyEntries), AgentLearningJourney.Resolve(stageId).HighlightedNodes.ToArray());
     }
 
-    /// <summary>Connections inform hosting choices before the final operating cycle, with stable permalinks.</summary>
+    /// <summary>Every lesson after Intro links a few related topics, the engineering overview links all five layers, and no topic is orphaned.</summary>
+    [Fact]
+    public void Stages_LinkFocusedRelatedConcepts()
+    {
+        foreach (var stage in AgentLearningJourney.Stages)
+        {
+            if (stage.Id == "why-agents") Assert.Empty(stage.ConceptIds);
+            else Assert.InRange(stage.ConceptIds.Count, 1, stage.Id == "engineering-layers" ? 5 : 4);
+            Assert.Equal(stage.ConceptIds.Count, stage.ConceptIds.Distinct().Count());
+        }
+
+        Assert.Equal(["prompt-engineering", "context-engineering", "harness-engineering", "loop-engineering", "graph-engineering"],
+            AgentLearningJourney.Resolve("engineering-layers").ConceptIds.ToArray());
+        var linked = AgentLearningJourney.Stages.SelectMany(stage => stage.ConceptIds).ToHashSet();
+        Assert.All(new[] { "client", "token", "tokenization", "embeddings", "neural-network", "model-choice", "prompt-signature", "user-prompt" },
+            topic => Assert.Contains(topic, linked));
+    }
+
+    /// <summary>Running agents follows the larger systems and precedes the improvement cycle, with stable permalinks.</summary>
     [Fact]
     public void HostingStage_HasStablePlacementAndPermalink()
     {
-        Assert.Equal("agent-landscape", AgentLearningJourney.Move("agents-everywhere", 1).Id);
-        Assert.Equal("agent-landscape", AgentLearningJourney.Move("wider-ecosystem", -1).Id);
-        Assert.Equal("where-to-run", AgentLearningJourney.Move("wider-ecosystem", 1).Id);
-        Assert.Equal("wider-ecosystem", AgentLearningJourney.Move("where-to-run", -1).Id);
+        Assert.Equal("where-to-run", AgentLearningJourney.Move("several-agents", 1).Id);
+        Assert.Equal("several-agents", AgentLearningJourney.Move("where-to-run", -1).Id);
         Assert.Equal("run-and-improve", AgentLearningJourney.Move("where-to-run", 1).Id);
+        Assert.Equal("what-can-go-wrong", AgentLearningJourney.Move("run-and-improve", 1).Id);
         Assert.Equal("/learn?stage=where-to-run", AgentLearningJourney.Href(AgentLearningJourney.Resolve("WHERE-TO-RUN").Id));
         Assert.Null(AgentLearningJourney.Resolve("where-to-run").ActionHref);
     }
@@ -408,21 +493,21 @@ public sealed class AgentLearningJourneyTests
             story.SelectOption(option.Id);
             Assert.NotEmpty(story.CurrentExamples);
             Assert.All(story.CurrentExamples, example => Assert.Contains(option.Id, example.OptionIds));
-            Assert.Equal(2, story.Beat);
+            Assert.Equal(HostingStory.Steps.Count - 1, story.Beat);
         }
         Assert.Equal(["local", "service"], HostingStory.Examples.Single(example => example.Name == "Microsoft Agent Framework").OptionIds.ToArray());
         Assert.Equal(["managed"], HostingStory.Examples.Single(example => example.Name == "Microsoft Foundry Agent Service").OptionIds.ToArray());
         Assert.Equal(["product"], HostingStory.Examples.Single(example => example.Name == "Microsoft 365 Copilot").OptionIds.ToArray());
         Assert.Equal(["local", "service"], HostingStory.Examples.Single(example => example.Name == "n8n (self-hosted)").OptionIds.ToArray());
         Assert.Equal(["product"], HostingStory.Examples.Single(example => example.Name == "n8n Cloud").OptionIds.ToArray());
-        Assert.Equal(["service", "managed"], HostingStory.Examples.Single(example => example.Name == "LangSmith Deployment").OptionIds.ToArray());
+        Assert.Equal(["service", "managed"], HostingStory.Examples.Single(example => example.Name == "LangSmith Agent Server").OptionIds.ToArray());
         foreach (var vendor in new[] { "Microsoft", "OpenAI", "Anthropic", "Google", "AWS", "LangChain", "n8n" })
         {
             Assert.Contains(HostingStory.Examples, example => example.Vendor == vendor);
         }
     }
 
-    /// <summary>Hosting choices, triggers and readiness do not change each other or reveal progress.</summary>
+    /// <summary>Hosting choices and triggers do not change each other or reveal progress; readiness levels stay complete for the next lesson.</summary>
     [Fact]
     public void HostingStory_ChoicesAreIndependentAndComplete()
     {
@@ -435,43 +520,35 @@ public sealed class AgentLearningJourneyTests
             Assert.Same(option, story.Option);
             Assert.All(new[] { option.Fit, option.Runtime, option.Model, option.Access, option.Owner, option.Tradeoff, option.Availability },
                 value => Assert.False(string.IsNullOrWhiteSpace(value)));
-            foreach (var readiness in HostingStory.ReadinessLevels)
+            foreach (var trigger in HostingStory.Triggers)
             {
-                story.SelectReadiness(readiness.Id);
-                Assert.Same(readiness, story.Readiness);
-                Assert.All(new[] { readiness.Identity, readiness.State, readiness.Reliability, readiness.Control },
-                    value => Assert.False(string.IsNullOrWhiteSpace(value)));
-                foreach (var trigger in HostingStory.Triggers)
-                {
-                    story.SelectTrigger(trigger);
-                    Assert.Equal(trigger, story.Trigger);
-                    Assert.NotEmpty(story.TriggerDetail);
-                    Assert.Same(option, story.Option);
-                    Assert.Same(readiness, story.Readiness);
-                    Assert.False(story.CanNext);
-                }
+                story.SelectTrigger(trigger);
+                Assert.Equal(trigger, story.Trigger);
+                Assert.NotEmpty(story.TriggerDetail);
+                Assert.Same(option, story.Option);
+                Assert.False(story.CanNext);
             }
         }
         var selectedOption = story.Option;
         story.SelectOption("unknown");
-        story.SelectReadiness(null);
         story.SelectTrigger("unknown");
         Assert.Same(selectedOption, story.Option);
-        Assert.Equal("operate", story.Readiness.Id);
         Assert.Equal("Event", story.Trigger);
         story.Restart();
         Assert.Equal(0, story.Beat);
         Assert.Same(selectedOption, story.Option);
         story.Move(int.MaxValue);
-        Assert.Equal(2, story.Beat);
+        Assert.Equal(HostingStory.Steps.Count - 1, story.Beat);
         story.Move(-1);
-        Assert.Equal(1, story.Beat);
+        Assert.Equal(HostingStory.Steps.Count - 2, story.Beat);
         story.Move(int.MinValue);
         Assert.False(story.CanPrevious);
         var fresh = new HostingStory();
         Assert.Equal("local", fresh.Option.Id);
-        Assert.Equal("try", fresh.Readiness.Id);
         Assert.Equal("User request", fresh.Trigger);
+        Assert.Equal(["try", "share", "operate"], HostingStory.ReadinessLevels.Select(level => level.Id).ToArray());
+        Assert.All(HostingStory.ReadinessLevels, level => Assert.All(new[] { level.Label, level.Identity, level.State, level.Reliability, level.Control },
+            value => Assert.False(string.IsNullOrWhiteSpace(value))));
     }
 
     /// <summary>Reveal navigation is bounded, reversible and reset only when the lesson changes.</summary>
@@ -479,7 +556,7 @@ public sealed class AgentLearningJourneyTests
     public void FoundationStory_NavigationPreservesAndResetsProgress()
     {
         var story = new FoundationStory();
-        foreach (var stageId in new[] { "agent-landscape", "model-to-agent", "inside-the-harness", "agents-everywhere", "anatomy-of-agent" })
+        foreach (var stageId in new[] { "model-to-agent", "anatomy-of-agent" })
         {
             story.SetStage(stageId);
             Assert.Equal(0, story.Beat);
@@ -499,26 +576,6 @@ public sealed class AgentLearningJourneyTests
             story.Restart();
             Assert.Equal(0, story.Beat);
         }
-    }
-
-    /// <summary>The landscape stops at the shared foundation, leaving execution to the dedicated loop lesson.</summary>
-    [Fact]
-    public void FoundationStory_LandscapeHasOnlyTwoReveals()
-    {
-        var story = new FoundationStory();
-        story.SetStage("agent-landscape");
-
-        Assert.Equal(2, story.Captions.Count);
-        Assert.Equal(0, story.Beat);
-        story.Move(1);
-        Assert.Contains("Agent = Harness + Model", story.Caption);
-        Assert.False(story.CanNext);
-        story.Complete();
-        Assert.Equal(1, story.Beat);
-        story.Move(1);
-        Assert.Equal(1, story.Beat);
-        story.Restart();
-        Assert.Equal(0, story.Beat);
     }
 
     /// <summary>The Agent overview has one view without reveal progression.</summary>
@@ -586,9 +643,9 @@ public sealed class AgentLearningJourneyTests
         Assert.True(story.CanNext);
     }
 
-    /// <summary>The cycle returns through the model and harness before answering, with bounded navigation.</summary>
+    /// <summary>The cycle returns through the model and harness before answering; its run example stays separate from the generic steps.</summary>
     [Fact]
-    public void AgentLoopStory_ExplainsReturnAndExitWithoutExamples()
+    public void AgentLoopStory_KeepsRunExampleSeparateFromSteps()
     {
         var story = new AgentLoopStory();
         Assert.Equal(["context", "model", "execute", "execute", "context", "model", "execute", "answer"], AgentLoopStory.Steps.Select(step => step.Id).ToArray());
@@ -618,67 +675,127 @@ public sealed class AgentLearningJourneyTests
             Assert.DoesNotContain("meeting-notes", step.Detail);
             Assert.DoesNotContain("GetWikiPage", step.Detail);
         });
+        Assert.Equal(AgentLoopStory.Steps.Count, AgentLoopStory.Examples.Count);
+        Assert.All(AgentLoopStory.Examples, example => Assert.False(string.IsNullOrWhiteSpace(example)));
+        Assert.Contains("SearchWiki", AgentLoopStory.Examples[1]);
     }
 
-    /// <summary>Context management reveals one selected input at a time and keeps earlier inputs visible.</summary>
+    /// <summary>The context lesson adds a request's parts in request order, then shows each round resending the previous request.</summary>
     [Fact]
-    public void FoundationStory_ContextAddsOnePartPerReveal()
+    public void ContextStory_BuildsOneRequestThenShowsItGrow()
     {
-        var story = new FoundationStory();
-        story.SetStage("inside-the-harness");
-        string[] expectedIds = ["instructions", "available-tools", "harness-context", "context-history", "context-results"];
-        Assert.Equal(6, story.Captions.Count);
-        Assert.Equal(FoundationStory.ContextManagementSummary, story.Caption);
-        Assert.Empty(story.VisibleContextAspects);
-        for (var index = 0; index < expectedIds.Length; index++)
-        {
-            story.Move(1);
-            var visibleParts = story.VisibleContextAspects.ToArray();
-            Assert.Equal(index + 1, story.Beat);
-            Assert.Equal(expectedIds.Take(index + 1), visibleParts.Select(part => part.Id));
-            Assert.Equal(visibleParts[^1].Detail, story.Caption);
-        }
-        Assert.False(story.CanNext);
-        story.Restart();
-        Assert.Equal(0, story.Beat);
-        Assert.Empty(story.VisibleContextAspects);
-    }
+        var story = GuideStories.Context;
+        var parts = story.Blocks.OfType<GuideCards>().First().Items;
+        Assert.Equal(["Instructions", "Tool descriptions", "Conversation history", "Task", "Tool results"], parts.Select(part => part.Title).ToArray());
+        Assert.Equal([1, 2, 3, 4, 5], parts.Select(part => part.RevealAt).ToArray());
+        Assert.Equal(story.Steps.Count - 1, Assert.Single(story.Blocks.OfType<GuideBars>()).RevealAt);
 
-    /// <summary>Task and trigger selection are independent of presentation progress and each other.</summary>
-    [Fact]
-    public void FoundationStory_ExamplesAndTriggersAreIndependent()
-    {
-        var story = new FoundationStory();
-        story.SetStage("agents-everywhere");
-        story.Complete();
-        foreach (var example in FoundationStory.Examples)
+        foreach (var bars in new[] { GuideStories.Context, GuideStories.ContextWindow }.SelectMany(item => item.Blocks.OfType<GuideBars>()))
         {
-            story.SelectExample(example.Id);
-            Assert.Same(example, story.Example);
-            Assert.All(new[] { example.Task, example.Context, example.LocalTools, example.CloudTools,
-                example.LocalControl, example.CloudControl, example.ApplicationExamples }, value => Assert.False(string.IsNullOrWhiteSpace(value)));
-            foreach (var trigger in FoundationStory.Triggers)
+            for (var index = 1; index < bars.Bars.Count; index++)
             {
-                story.SelectTrigger(trigger);
-                Assert.Equal(trigger, story.Trigger);
-                Assert.Same(example, story.Example);
-                Assert.False(story.CanNext);
+                var previous = bars.Bars[index - 1].Segments;
+                Assert.Equal(previous, bars.Bars[index].Segments.Take(previous.Count));
+                Assert.True(bars.Bars[index].Segments.Count > previous.Count);
             }
         }
-        var selected = story.Example;
-        story.SelectExample("unknown");
-        story.SelectTrigger("unknown");
-        Assert.Same(selected, story.Example);
-        Assert.Equal("Event", story.Trigger);
     }
 
-    /// <summary>Anatomy remains addressable after the loop and before the settings comparison.</summary>
+    /// <summary>Every lesson without its own component has a data-driven story, and every reveal adds something to its figure.</summary>
+    [Fact]
+    public void GuideStories_CoverRemainingLessonsAndRevealOneStepAtATime()
+    {
+        string[] componentStages = ["why-agents", "model-to-agent", "tool-calling", "agent-loop", "anatomy-of-agent", "where-to-run", "what-can-go-wrong"];
+        Assert.Equal(
+            AgentLearningJourney.Stages.Select(stage => stage.Id).Where(id => !componentStages.Contains(id)),
+            GuideStories.All.Select(story => story.StageId));
+        Assert.All(componentStages, id => Assert.Null(GuideStories.For(id)));
+        foreach (var story in GuideStories.All)
+        {
+            Assert.Same(story, GuideStories.For(story.StageId.ToUpperInvariant()));
+            Assert.All(story.Steps, step => Assert.All(new[] { step.Title, step.Text }, value => Assert.False(string.IsNullOrWhiteSpace(value))));
+            Assert.Equal(story.Steps.Count, story.Steps.Select(step => step.Title).Distinct().Count());
+            Assert.Equal(Enumerable.Range(0, story.Steps.Count), story.RevealIndexes().Distinct().Order());
+            Assert.All(story.LinkedLessons(), id => Assert.Equal(id, AgentLearningJourney.Resolve(id).Id));
+            Assert.DoesNotContain(story.StageId, story.LinkedLessons());
+        }
+    }
+
+    /// <summary>Figures stay drawable: four-step cycles, at most six hub neighbours, full table rows, supported columns and bars within their limit.</summary>
+    [Fact]
+    public void GuideStories_FiguresHaveDrawableShapes()
+    {
+        foreach (var block in GuideStories.All.SelectMany(story => story.Blocks))
+        {
+            switch (block)
+            {
+                case GuideCycle cycle:
+                    Assert.Equal(4, cycle.Items.Count);
+                    break;
+                case GuideHub hub:
+                    Assert.InRange(hub.Items.Count, 1, 6);
+                    break;
+                case GuideTable table:
+                    Assert.All(table.Rows, row => Assert.Equal(table.Header.Count, row.Cells.Count));
+                    break;
+                case GuideCards cards:
+                    Assert.InRange(cards.Columns, 1, 5);
+                    break;
+                case GuideBars bars:
+                    Assert.All(bars.Bars.SelectMany(bar => bar.Segments), segment => Assert.True(segment.Size > 0));
+                    Assert.All(bars.Bars, bar => Assert.InRange(bar.Segments.Sum(segment => segment.Size), 1, bars.Limit ?? int.MaxValue));
+                    break;
+            }
+        }
+
+        Assert.Equal(["checks-and-limits", "agents-everywhere", "run-and-improve"],
+            GuideStories.All.Where(story => story.Blocks.OfType<GuideSlot>().Any()).Select(story => story.StageId).ToArray());
+    }
+
+    /// <summary>The engineering overview nests the five layers innermost first, each linking to the lesson that teaches it.</summary>
+    [Fact]
+    public void EngineeringLayers_NestFiveLayersWithHomeLessons()
+    {
+        var rings = Assert.Single(GuideStories.EngineeringLayers.Blocks.OfType<GuideRings>()).Rings;
+
+        Assert.Equal(["Prompt engineering", "Context engineering", "Harness engineering", "Loop engineering", "Graph engineering"],
+            rings.Select(ring => ring.Title).ToArray());
+        Assert.Equal(["prompts", "inside-the-harness", "customizing", "long-running-work", "several-agents"],
+            rings.Select(ring => Assert.Single(ring.Lessons!)).ToArray());
+        Assert.Equal(Enumerable.Range(0, rings.Count), rings.Select(ring => ring.RevealAt));
+    }
+
+    /// <summary>Guide reveals are bounded, only the newest reveal is marked new, and restart returns to the first caption.</summary>
+    [Fact]
+    public void GuideReveal_NavigationIsBounded()
+    {
+        var reveal = new GuideReveal(GuideStories.Memory);
+        Assert.False(reveal.CanPrevious);
+        Assert.False(reveal.IsNew(0));
+        reveal.Move(2);
+        Assert.True(reveal.IsRevealed(2));
+        Assert.True(reveal.IsNew(2));
+        Assert.False(reveal.IsNew(1));
+        Assert.False(reveal.IsRevealed(3));
+        reveal.Move(int.MaxValue);
+        Assert.False(reveal.CanNext);
+        Assert.Same(GuideStories.Memory.Steps[^1], reveal.Step);
+        reveal.Move(int.MinValue);
+        Assert.Equal(0, reveal.Beat);
+        reveal.Complete();
+        Assert.Equal(GuideStories.Memory.Steps.Count - 1, reveal.Beat);
+        reveal.Restart();
+        Assert.Equal(0, reveal.Beat);
+    }
+
+    /// <summary>Anatomy, moved unchanged, sums up customization after skills and before the product comparison.</summary>
     [Fact]
     public void AnatomyStage_HasStablePlacementAndPermalink()
     {
-        Assert.Equal("anatomy-of-agent", AgentLearningJourney.Move("agent-loop", 1).Id);
+        Assert.Equal("anatomy-of-agent", AgentLearningJourney.Move("skills", 1).Id);
         Assert.Equal("agents-everywhere", AgentLearningJourney.Move("anatomy-of-agent", 1).Id);
-        Assert.Equal("agent-loop", AgentLearningJourney.Move("anatomy-of-agent", -1).Id);
+        Assert.Equal("skills", AgentLearningJourney.Move("anatomy-of-agent", -1).Id);
+        Assert.Equal("customizing", AgentLearningJourney.Resolve("anatomy-of-agent").ParentId);
         Assert.Equal("/learn?stage=anatomy-of-agent", AgentLearningJourney.Href(AgentLearningJourney.Resolve("ANATOMY-OF-AGENT").Id));
     }
 

@@ -22,5 +22,5 @@ use, but they share the model + harness shape:
 - **Cursor** — an AI-first code editor.
 - **ChatGPT** — general assistant with coding and agentic modes.
 
-Click any of these in the **Vendor** switcher's info badges to learn more. Vendor logos
-distinguish the harnesses; all share the same workbench colors.
+Use the info badge beside the **App** selector to read about each product. Product logos tell
+the apps apart; all share the same workbench colors.

@@ -1,0 +1,9 @@
+{
+  "title": "Approvals",
+  "category": "core",
+  "summary": "A pause in which a person allows or denies one action before the harness runs it. Offering a tool to the model is not the same as approving each call.",
+  "links": [
+    { "label": "VS Code — Understand trust and safety for AI agents", "url": "https://code.visualstudio.com/docs/agents/concepts/trust-and-safety" },
+    { "label": "VS Code — Understand tools in AI agents", "url": "https://code.visualstudio.com/docs/agents/concepts/tools" }
+  ]
+}

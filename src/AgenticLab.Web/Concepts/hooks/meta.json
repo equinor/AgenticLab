@@ -1,0 +1,9 @@
+{
+  "title": "Hooks",
+  "category": "core",
+  "summary": "Code that the harness runs at a fixed point of the agent loop, such as before or after a tool call, whatever the model does. A rule in a hook is enforced, not requested.",
+  "links": [
+    { "label": "VS Code — Configure agent hooks", "url": "https://code.visualstudio.com/docs/agent-customization/hooks" },
+    { "label": "VS Code — Understand agent customization", "url": "https://code.visualstudio.com/docs/agents/concepts/customization" }
+  ]
+}

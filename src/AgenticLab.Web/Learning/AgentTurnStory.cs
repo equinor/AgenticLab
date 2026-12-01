@@ -21,7 +21,6 @@ internal sealed record LearningTurnStep(
     };
 }
 internal sealed record LearningTurnScenario(string Id, string Title, IReadOnlyList<LearningTurnStep> Steps);
-internal sealed record HarnessResponsibility(string NodeId, string Title, string Summary, string Input, string Operation, string Output, string Boundary);
 
 internal sealed class AgentLoopStory
 {
@@ -35,6 +34,19 @@ internal sealed class AgentLoopStory
         new("model", "Generate the next response", "The harness sends the new context to the model. The model reasons over it and returns an answer or another tool-call request. Another tool-call request goes through the harness again."),
         new("execute", "Pass the response to the user", "When the model returns an answer, the harness passes it to the user. No tool call is needed."),
         new("answer", "Answer", "The user receives the answer and the turn ends. The harness can also stop because of cancellation, a limit or a failure. Ending the turn does not mean the task is complete."),
+    ]);
+
+    /// <summary>The same eight steps in one real run, kept apart from the generic explanations and shown on request.</summary>
+    internal static IReadOnlyList<string> Examples { get; } = Array.AsReadOnly<string>(
+    [
+        "Instructions, the descriptions of SearchWiki and GetWikiPage, and the task: \"Who is the king of Norway?\"",
+        "The model returns a tool call: SearchWiki(query: \"King of Norway\").",
+        "SearchWiki is offered to this agent and its input is a string, so the harness lets it run.",
+        "SearchWiki returns matching pages, such as \"Monarchy of Norway\" and \"Harald V\".",
+        "Round 2's request: everything from round 1, plus the tool call and its result.",
+        "The model can request GetWikiPage(title: \"Harald V\") to read the page, or answer straight away.",
+        "The model answers: \"Harald V has been King of Norway since 1991.\" The harness passes it on.",
+        "You read the answer and, if it matters, check the page it names.",
     ]);
 
     internal int Beat { get; private set; }
@@ -73,37 +85,6 @@ internal sealed class AgentTurnStory
         "read-1", ReadTool.Name, new Dictionary<string, string> { ["path"] = "meeting-notes.txt" });
     internal static LearningModelRequest FirstRequest { get; } = new(
         [new("instructions", Instructions), new("user", Task)], [ReadTool]);
-
-    internal static IReadOnlyList<HarnessResponsibility> Responsibilities { get; } = Array.AsReadOnly<HarnessResponsibility>(
-    [
-        new("instructions", "Instructions", "Guidance supplied to the model.",
-            "Standing guidance and any applicable project instructions.",
-            "Insert the selected instruction text into the model request.", Instructions,
-            "Instruction text can ask the model not to edit files. Only executable controls can prevent a write."),
-        new("harness-context", "Context", "Information supplied for this model request.",
-            "Instructions, the user's request, tool definitions and any selected earlier messages.",
-            "Select the messages for the next model request. Add retrieved content only after it is available.",
-            "The first request includes the task but not the file's contents. The second also includes the read result.",
-            "Context is the input supplied for one request. The model does not automatically see the workspace or all stored history."),
-        new("available-tools", "Tool descriptions", "Tool names, descriptions and expected arguments supplied to the model.",
-            "An enabled read_file implementation and its argument definition.",
-            "Supply the tool name, description and expected arguments in the model request.",
-            "read_file(path: string). The model supplies a file name; the implementation reads the file.",
-            "A tool description is not its code, and advertising a tool does not authorize every invocation."),
-        new("harness-memory", "Memory", "Information retained for possible use later.",
-            "Messages, tool requests and results from the session.",
-            "Store selected messages and results. Choose which stored items to include in a later request.",
-            "The retained read request and file result can be included when the user asks a follow-up question.",
-            "Retaining a conversation does not retrain the model or give it unlimited context. Storage and selection depend on the harness."),
-        new("execution-controls", "Execution", "Calls the model, handles tool requests, and controls when to continue or stop.",
-            "The model response and the configured execution rules.",
-            "Call the model and handle its response. Check requested tools and paths before invocation, applying configured approvals and limits. Include results in a later request, then continue or stop.",
-            "In this example, read_file may read meeting-notes.txt. No file-writing or terminal tool is enabled.",
-            "An allowed request can still fail because the file is missing or the operating system denies access. These example checks are not a filesystem sandbox."),
-    ]);
-
-    internal static IReadOnlyList<HarnessResponsibility> ContextAspects { get; } = Array.AsReadOnly(Responsibilities.Take(4).ToArray());
-    internal static HarnessResponsibility Execution => Responsibilities[^1];
 
     internal static IReadOnlyList<LearningTurnScenario> Scenarios { get; } = Array.AsReadOnly<LearningTurnScenario>(
     [

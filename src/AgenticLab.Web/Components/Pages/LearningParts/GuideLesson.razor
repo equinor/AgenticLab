@@ -1,0 +1,204 @@
+@using AgenticLab.Web.Learning
+
+<section class="guide-lesson" aria-label="@Story.Label" data-story="@Story.StageId" data-beat="@_reveal.Beat">
+    <div class="guide-toolbar" role="group" aria-label="Diagram reveals">
+        <LabButton Label="Previous reveal" Icon="prev" IconOnly="true" Disabled="@(!_reveal.CanPrevious)" OnClick="() => _reveal.Move(-1)" />
+        <span class="beat-count">@(_reveal.Beat + 1) / @Story.Steps.Count</span>
+        <LabButton Label="Next reveal" Icon="next" IconOnly="true" Disabled="@(!_reveal.CanNext)" OnClick="() => _reveal.Move(1)" />
+        <LabButton Label="Show complete diagram" Icon="expand" Disabled="@(!_reveal.CanNext)" OnClick="_reveal.Complete" />
+        <LabButton Label="Restart" Variant="quiet" Disabled="@(!_reveal.CanPrevious)" OnClick="_reveal.Restart" />
+    </div>
+    <p class="guide-caption" role="status" aria-live="polite" aria-atomic="true">
+        <strong class="guide-step-title">@_reveal.Step.Title</strong>
+        <span>@_reveal.Step.Text</span>
+    </p>
+
+    <div class="guide-figure">
+        @foreach (var block in Story.Blocks)
+        {
+            if (!_reveal.IsRevealed(block.RevealAt)) continue;
+            <div class="guide-block" data-block="@BlockKind(block)">
+                @if (block.Heading is { } heading)
+                {
+                    <h3 class="guide-block-heading">@heading</h3>
+                }
+                @switch (block)
+                {
+                    case GuideCards cards:
+                        <div class="guide-cards cols-@cards.Columns">
+                            @foreach (var item in cards.Items)
+                            {
+                                @Card(item)
+                            }
+                        </div>
+                        break;
+                    case GuideHub hub:
+                        <div class="guide-hub">
+                            @Card(hub.Center, "hub-center")
+                            @for (var index = 0; index < hub.Items.Count; index++)
+                            {
+                                @Card(hub.Items[index], $"hub-item hub-{HubSlot(hub.Items.Count, index)}")
+                            }
+                        </div>
+                        break;
+                    case GuideTable table:
+                        <div class="guide-table-wrap">
+                            <table class="guide-table">
+                                <thead>
+                                    <tr>
+                                        @foreach (var header in table.Header)
+                                        {
+                                            if (string.IsNullOrEmpty(header))
+                                            {
+                                                <td></td>
+                                            }
+                                            else
+                                            {
+                                                <th scope="col">@header</th>
+                                            }
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in table.Rows)
+                                    {
+                                        <tr class="@RevealClass(row.RevealAt, "guide-row")">
+                                            <th scope="row">@row.Cells[0]</th>
+                                            @foreach (var cell in row.Cells.Skip(1))
+                                            {
+                                                <td>@cell</td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        break;
+                    case GuideRings rings:
+                        <div class="guide-rings">@Ring(rings.Rings, rings.Rings.Count - 1)</div>
+                        break;
+                    case GuideBars bars:
+                        @Bars(bars)
+                        break;
+                    case GuidePath path:
+                        <div class="guide-path">
+                            @for (var index = 0; index < path.Items.Count; index++)
+                            {
+                                if (index > 0)
+                                {
+                                    <span class="@RevealClass(path.Items[index].RevealAt, "path-arrow")" aria-hidden="true">&rarr;</span>
+                                }
+                                @Card(path.Items[index], "path-node")
+                            }
+                        </div>
+                        @if (path.Back is { } back)
+                        {
+                            <p class="path-back"><span aria-hidden="true">&#8634;</span> @back</p>
+                        }
+                        break;
+                    case GuideCycle cycle:
+                        <div class="guide-cycle" role="group" aria-label="@CycleLabel(cycle)">
+                            @Card(cycle.Items[0], "cycle-node cycle-1")
+                            <span class="cycle-arrow cycle-a1" aria-hidden="true">&rarr;</span>
+                            @Card(cycle.Items[1], "cycle-node cycle-2")
+                            <span class="cycle-arrow cycle-a2" aria-hidden="true">&darr;</span>
+                            @Card(cycle.Items[2], "cycle-node cycle-3")
+                            <span class="cycle-arrow cycle-a3" aria-hidden="true">&larr;</span>
+                            @Card(cycle.Items[3], "cycle-node cycle-4")
+                            <span class="cycle-arrow cycle-a4" aria-hidden="true">&uarr;</span>
+                        </div>
+                        @if (cycle.Caption is { } caption)
+                        {
+                            <p class="cycle-caption">@caption</p>
+                        }
+                        break;
+                    case GuideNote note:
+                        <p class="guide-note">@note.Text</p>
+                        @if (note.Lessons is { Count: > 0 } noteLessons)
+                        {
+                            @LessonLinks(noteLessons, note.RevealAt)
+                        }
+                        break;
+                    case GuideSlot:
+                        @ChildContent
+                        break;
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private RenderFragment Card(GuideItem item, string? extraClass = null) => @<article class="@ItemClass(item, extraClass)" data-tone="@ToneName(item.Tone)">
+        @if (item.Label is { } label)
+        {
+            <p class="guide-card-label">@label</p>
+        }
+        <h4>@item.Title</h4>
+        @if (!string.IsNullOrEmpty(item.Text))
+        {
+            <p class="guide-card-text">@item.Text</p>
+        }
+        @if (item.Code is { } snippet)
+        {
+            <pre class="guide-code"><code>@snippet</code></pre>
+        }
+        @if (item.Lessons is { Count: > 0 } lessons)
+        {
+            @LessonLinks(lessons, Math.Max(item.RevealAt, item.LessonsRevealAt))
+        }
+    </article>;
+
+    private RenderFragment LessonLinks(IReadOnlyList<string> lessons, int revealAt) => @<p class="@RevealClass(revealAt, "lesson-links")">
+        @foreach (var id in lessons)
+        {
+            var stage = AgentLearningJourney.Resolve(id);
+            <a class="lesson-chip" href="@AgentLearningJourney.Href(stage.Id)"><span class="chip-number">@AgentLearningJourney.Number(stage.Id)</span> @stage.Title</a>
+        }
+    </p>;
+
+    private RenderFragment Ring(IReadOnlyList<GuideItem> rings, int index) => @<div class="@ItemClass(rings[index], "guide-ring")" data-tone="@ToneName(rings[index].Tone)">
+        <div class="ring-label">
+            <h4>@rings[index].Title</h4>
+            <p>@rings[index].Text</p>
+            @if (rings[index].Lessons is { Count: > 0 } lessons)
+            {
+                @LessonLinks(lessons, Math.Max(rings[index].RevealAt, rings[index].LessonsRevealAt))
+            }
+        </div>
+        @if (index > 0)
+        {
+            @Ring(rings, index - 1)
+        }
+    </div>;
+
+    private RenderFragment Bars(GuideBars bars) => @<div class="guide-bars">
+        @{ var scale = BarScale(bars); }
+        @foreach (var bar in bars.Bars)
+        {
+            <div class="@RevealClass(bar.RevealAt, "guide-bar")">
+                <span class="bar-label">@bar.Label</span>
+                <span class="bar-track" role="img" aria-label="@BarDescription(bar)">
+                    @foreach (var segment in bar.Segments)
+                    {
+                        <span class="bar-segment" data-tone="@ToneName(segment.Tone)" style="width: @Percent(segment.Size, scale)%" title="@segment.Label"></span>
+                    }
+                    @if (bars.Limit is not null)
+                    {
+                        <span class="bar-limit" aria-hidden="true"></span>
+                    }
+                </span>
+            </div>
+        }
+        <ul class="bar-legend" aria-label="Legend">
+            @foreach (var segment in bars.Bars.SelectMany(bar => bar.Segments).DistinctBy(segment => segment.Label))
+            {
+                <li><span class="bar-swatch" data-tone="@ToneName(segment.Tone)" aria-hidden="true"></span>@segment.Label</li>
+            }
+            @if (bars.LimitLabel is { } limitLabel)
+            {
+                <li><span class="bar-swatch limit-swatch" aria-hidden="true"></span>@limitLabel</li>
+            }
+        </ul>
+    </div>;
+}

@@ -390,12 +390,14 @@ async function checkHome(page, viewport) {
     await page.waitForURL(url => url.pathname === "/learn" && url.searchParams.get("stage") === "agent-loop");
     assert.equal((await page.reload({ waitUntil: "networkidle" })).status(), 200);
     await page.getByRole("heading", { name: "The agent loop", exact: true }).waitFor();
-    assert.equal(await page.getByRole("link", { name: "Open live flow", exact: true }).getAttribute("href"), "/flow");
+    const loopExercise = page.locator(".exercise-link").first();
+    assert.equal(await loopExercise.getAttribute("target"), "_blank");
+    assert.match(await loopExercise.getAttribute("href"), /^\/flow\?host=default&agent=WikiAssistant&view=technical&mode=manual&prompt=/);
     await page.goBack({ waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Intro", exact: true }).waitFor();
     await page.goForward({ waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "The agent loop", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Open live flow", exact: true }).click();
+    await page.getByRole("link", { name: "Live flow", exact: true }).click();
     await page.waitForURL(url => url.pathname === "/flow");
     await page.locator(".flow-app").waitFor();
     await page.getByRole("link", { name: "Agentic Lab home", exact: true }).click();
@@ -765,7 +767,8 @@ async function checkLearning(page, width) {
     await checkFoundationReveals(page, width);
     await checkToolCalling(page, width);
     await checkAgentLoop(page, width);
-    const stages = ["model-to-agent", "tool-calling", "anatomy-of-agent", "where-to-run", "agent-loop", "wider-ecosystem"];
+    await checkGuideLessons(page, width);
+    const stages = ["model-to-agent", "tool-calling", "anatomy-of-agent", "where-to-run", "agent-loop", "wider-ecosystem", "checks-and-limits", "agents-everywhere"];
     for (const stage of stages) {
         await page.goto(new URL(`/learn?stage=${stage}`, baseUrl).href, { waitUntil: "networkidle" });
         const complete = page.getByRole("button", { name: "Show complete diagram", exact: true });
@@ -810,7 +813,7 @@ async function checkLearnKeyboard(page, width) {
     await move("ArrowLeft", first.stage, 0);
     for (const [index, lesson] of lessons.entries()) {
         lesson.count = await stepCount();
-        lesson.hasSelector = await page.locator(".foundation-lesson select").count() > 0;
+        lesson.hasSelector = await page.locator(".stage-main select").count() > 0;
         for (let beat = 1; beat < lesson.count; beat++) await move("ArrowRight", lesson.stage, beat);
         if (index < lessons.length - 1) {
             await move("ArrowRight", lessons[index + 1].stage, 0);
@@ -857,7 +860,7 @@ async function checkLearnKeyboard(page, width) {
     if (selectorLesson) {
         await load(selectorLesson.stage);
         for (let beat = 1; beat < selectorLesson.count; beat++) await move("ArrowRight", selectorLesson.stage, beat);
-        const selector = page.locator(".foundation-lesson select").first();
+        const selector = page.locator(".stage-main select").first();
         await selector.focus();
         assert.equal(await selector.evaluate(element => element === document.activeElement), true);
         assert.equal(await selector.evaluate(element => element.dispatchEvent(
@@ -895,19 +898,11 @@ async function checkFoundationReveals(page, width) {
     await page.goto(new URL("/learn?stage=model-to-agent", baseUrl).href, { waitUntil: "networkidle" });
     const overview = page.locator('.foundation-lesson[data-story="model-to-agent"][data-beat="0"]');
     assert.deepEqual(await overview.locator("[data-node]:visible").evaluateAll(elements => elements.map(element => element.dataset.node)), ["harness", "model"]);
-    assert.deepEqual(await overview.locator("[data-actor]").evaluateAll(elements => elements.map(element => element.dataset.actor)), ["user", "app", "search", "model"]);
-    assert.equal(await overview.locator(".partnership-boundary").count(), 0);
-    await capture(page, `learn-model-to-agent-start-${width}`);
-    await overview.getByRole("button", { name: "Next reveal", exact: true }).click();
-    await page.locator('.foundation-lesson[data-beat="1"] .partnership-roles').waitFor();
-    assert.match(await page.locator(".partnership-roles").innerText(), /Checks tool requests/);
-    await page.getByRole("button", { name: "Next reveal", exact: true }).click();
-    await page.locator('.foundation-lesson[data-beat="2"] .partnership-boundary').waitFor();
-    assert.equal(await page.locator(".partnership-boundary [data-actor='user']").count(), 0);
-    await capture(page, `learn-model-to-agent-complete-${width}`);
+    assert.equal(await overview.locator(".agent-equation").innerText(), "Agent = Harness + Model");
+    assert.equal(await overview.getByRole("button", { name: "Next reveal", exact: true }).count(), 0, "Agent is a single view");
+    await capture(page, `learn-model-to-agent-${width}`);
 
-    const harnessNodes = ["instructions", "harness-context", "available-tools", "harness-memory", "execution-controls"];
-    for (const [stage, lastBeat] of [["inside-the-harness", 5], ["anatomy-of-agent", 9]]) {
+    for (const [stage, lastBeat] of [["anatomy-of-agent", 9]]) {
         await page.goto(new URL(`/learn?stage=${stage}`, baseUrl).href, { waitUntil: "networkidle" });
         const lesson = page.locator(".foundation-lesson");
         const next = lesson.getByRole("button", { name: "Next reveal", exact: true });
@@ -922,14 +917,6 @@ async function checkFoundationReveals(page, width) {
             for (const id of previousNodes) assert.ok(nodes.includes(id), `${stage}: previous nodes remain visible`);
             const loadedSkillBeat = stage === "anatomy-of-agent" && beat === 9;
             assert.equal(nodes.length, loadedSkillBeat ? beat : beat + 1, `${stage}: one new node per reveal`);
-            if (stage === "inside-the-harness") {
-                assert.deepEqual(nodes, ["context-management", ...harnessNodes.slice(0, Math.max(0, beat - 1)), ...(beat >= 1 ? ["execution-controls"] : [])]);
-                assert.equal(await lesson.locator('.harness-context-aspects [data-node]').count(), Math.max(0, beat - 1));
-                assert.equal(await lesson.locator('button[data-node="context-management"]').count(), 0, "Context management is a static parent");
-                assert.equal(await lesson.locator('.harness-example, button[data-node], [data-example]').count(), 0, "Harness has no worked examples");
-                assert.doesNotMatch(await lesson.innerText(), /meeting-notes|read_file|GetWikiPage/);
-                if (beat <= 1) await capture(page, `learn-harness-reveal-${beat}-${width}`);
-            }
             if (stage === "anatomy-of-agent") {
                 assert.equal(await lesson.locator('[data-node="anatomy-settings"]').isVisible(), beat >= 4);
                 assert.equal(await lesson.locator('[data-node="execution-controls"]').isVisible(), beat >= 5);
@@ -958,10 +945,6 @@ async function checkFoundationReveals(page, width) {
         await lesson.getByRole("button", { name: "Restart", exact: true }).click();
         await page.locator('.foundation-lesson[data-beat="0"]').waitFor();
         assert.equal(await lesson.locator("[data-node]:visible").count(), 1);
-        if (stage === "inside-the-harness") {
-            assert.equal(await lesson.locator('[data-node="context-management"]').count(), 1);
-            assert.equal(await lesson.locator('.harness-node[aria-expanded="true"], .harness-example:visible').count(), 0);
-        }
         await capture(page, `learn-${stage}-start-${width}`);
     }
 }
@@ -969,28 +952,30 @@ async function checkFoundationReveals(page, width) {
 async function checkToolCalling(page, width) {
     await page.goto(new URL("/learn?stage=tool-calling", baseUrl).href, { waitUntil: "networkidle" });
     const lesson = page.locator(".tool-lesson");
-    assert.deepEqual(await lesson.locator("[data-node]").evaluateAll(elements => elements.map(element => element.dataset.node)), ["model", "harness", "wikipedia-tool"]);
-    for (let beat = 0; beat < 6; beat++) {
-        if (beat > 0) await lesson.getByRole("button", { name: "Next step", exact: true }).click();
+    const next = lesson.getByRole("button", { name: "Next step", exact: true });
+    const nodes = async () => lesson.locator(".tool-diagram [data-node]").evaluateAll(elements => elements.map(element => element.dataset.node));
+    for (let beat = 0; beat < 5; beat++) {
+        if (beat > 0) await next.click();
         await page.locator(`.tool-lesson[data-beat="${beat}"]`).waitFor();
-        assert.equal(await lesson.locator('[aria-current="step"]').count(), 1);
-        if (beat < 3) assert.doesNotMatch(await lesson.locator(".tool-step").innerText(), /British mathematician/);
-        if (beat === 1) assert.match(await lesson.locator("pre").innerText(), /GetWikiPage\(title: "Alan Turing"\)/);
-        if (beat === 3) assert.match(await lesson.locator("pre").innerText(), /British mathematician/);
-        if (beat === 0 || beat === 4) {
-            assert.equal(await lesson.locator(".article-supplied strong").innerText(), beat === 4 ? "Yes" : "No");
-            assert.equal(await lesson.locator("details[open]").count(), 0);
-            await lesson.locator("summary").click();
-            const requestText = await lesson.locator("details pre").innerText();
-            if (beat === 0) assert.doesNotMatch(requestText, /British mathematician/);
-            else assert.match(requestText, /British mathematician/);
+        const diagram = await lesson.locator(".tool-diagram").innerText();
+        assert.match(diagram, /SearchWiki\(query: string\)/, "The tool description is always in the request");
+        if (beat === 0) assert.deepEqual(await nodes(), ["harness", "model"]);
+        if (beat === 1) assert.match(diagram, /The king of Norway is Harald V/);
+        if (beat === 2) {
+            assert.match(diagram, /SearchWiki\(query: "King of Norway"\)/);
+            assert.equal(await lesson.locator('[data-node="wikipedia-tool"]').count(), 0, "Nothing has run yet");
         }
+        if (beat >= 3) assert.deepEqual(await nodes(), ["harness", "wikipedia-tool", "model"]);
+        assert.equal(await lesson.locator(".tool-kinds").count(), beat === 4 ? 1 : 0);
         await capture(page, `learn-tool-calling-${beat}-${width}`);
     }
-    assert.ok(await lesson.getByRole("button", { name: "Next step", exact: true }).isDisabled());
+    assert.ok(await next.isDisabled());
+    const worked = lesson.locator(".worked-example");
+    assert.equal(await worked.evaluate(element => element.open), false, "The worked example starts collapsed");
+    await worked.locator("summary").first().click();
+    assert.match(await worked.innerText(), /GetWikiPage\(title: "Alan Turing"\)/);
     await lesson.getByRole("button", { name: "Restart", exact: true }).click();
     await page.locator('.tool-lesson[data-beat="0"]').waitFor();
-    assert.equal(await lesson.locator(".article-supplied strong").innerText(), "No");
 }
 
 async function checkAgentLoop(page, width) {
@@ -1009,7 +994,13 @@ async function checkAgentLoop(page, width) {
         assert.doesNotMatch(await lesson.innerText(), /meeting-notes|read_file|GetWikiPage/);
     }
     await lesson.getByRole("button", { name: "Show all steps", exact: true }).click();
-    await page.waitForFunction(() => document.querySelectorAll(".step-evidence").length === 6);
+    await page.waitForFunction(() => document.querySelectorAll(".step-evidence").length === 8);
+    assert.equal(await lesson.locator(".rounds-purpose").count(), 1);
+    await lesson.getByRole("button", { name: "Show example", exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll(".step-example").length === 8);
+    assert.match(await lesson.locator(".step-example").nth(1).innerText(), /SearchWiki/);
+    await lesson.getByRole("button", { name: "Show example", exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll(".step-example").length === 0);
     assert.equal(await lesson.locator(".loop-node.reached").count(), 4);
     const overflowingNodes = await lesson.locator("[data-loop-node]").evaluateAll(elements => elements
         .filter(element => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1)
@@ -1019,6 +1010,33 @@ async function checkAgentLoop(page, width) {
     await lesson.getByRole("button", { name: "Restart", exact: true }).click();
     await page.locator('.turn-lesson[data-beat="0"]').waitFor();
     assert.equal(await lesson.locator(".loop-node.reached").count(), 1);
+}
+
+async function checkGuideLessons(page, width) {
+    for (const [stage, steps] of [["model-limits", 7], ["inside-the-harness", 7], ["customizing", 10], ["engineering-layers", 6], ["run-and-improve", 6]]) {
+        await page.goto(new URL(`/learn?stage=${stage}`, baseUrl).href, { waitUntil: "networkidle" });
+        const lesson = page.locator(`.guide-lesson[data-story="${stage}"]`);
+        await page.locator(`.guide-lesson[data-story="${stage}"][data-beat="0"]`).waitFor();
+        assert.equal(await lesson.locator(".beat-count").innerText(), `1 / ${steps}`);
+        const blocks = await lesson.locator(".guide-block").count();
+        await lesson.getByRole("button", { name: "Next reveal", exact: true }).click();
+        await page.locator(`.guide-lesson[data-story="${stage}"][data-beat="1"]`).waitFor();
+        assert.ok(await lesson.locator(".is-new").count() > 0, `${stage}: the newest reveal is marked`);
+        await lesson.getByRole("button", { name: "Show complete diagram", exact: true }).click();
+        await page.locator(`.guide-lesson[data-story="${stage}"][data-beat="${steps - 1}"]`).waitFor();
+        assert.ok(await lesson.locator(".guide-block").count() >= blocks);
+        assert.equal(await lesson.locator(".unrevealed").count(), 0, `${stage}: the complete diagram hides nothing`);
+        await capture(page, `learn-${stage}-complete-${width}`);
+        if (stage === "model-limits") assert.ok(await lesson.locator(".lesson-chip").count() >= 5, "Each limit links to its lesson");
+        await lesson.getByRole("button", { name: "Restart", exact: true }).click();
+        await page.locator(`.guide-lesson[data-story="${stage}"][data-beat="0"]`).waitFor();
+    }
+    await page.goto(new URL("/learn?stage=model-limits", baseUrl).href, { waitUntil: "networkidle" });
+    const exercise = page.locator(".exercise-link").first();
+    assert.equal(await exercise.getAttribute("target"), "_blank");
+    assert.match(await exercise.getAttribute("href"), /^\/flow\?host=default&agent=ChatAgent&view=technical&prompt=What%20time%20is%20it%20now%3F$/);
+    assert.equal(await page.locator(".tour-legend").count(), 1);
+    assert.ok(await page.locator(".stage-list .tour-mark").count() >= 13);
 }
 
 async function openFlow(page) {
@@ -1033,7 +1051,7 @@ async function capture(page, name) {
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         fonts: [...document.fonts].filter(font => font.status === "loaded").map(font => font.family),
         font: getComputedStyle(document.querySelector("h1")).fontFamily,
-        overflowingBars: [...document.querySelectorAll(".app-header, .home-content, .destinations, .destination, .home-teaser, .teaser-panels, .teaser-panel, .teaser-controls, .selection-bar, .conversation-head, .main-panel-head, .run-controls, .discovery-toolbar, .stage-heading, .tool-toolbar, .tool-actor, .partnership-actor, .story-toolbar")]
+        overflowingBars: [...document.querySelectorAll(".app-header, .home-content, .destinations, .destination, .home-teaser, .teaser-panels, .teaser-panel, .teaser-controls, .selection-bar, .conversation-head, .main-panel-head, .run-controls, .discovery-toolbar, .stage-heading, .tool-toolbar, .tool-actor, .partnership-actor, .story-toolbar, .guide-toolbar, .reveal-controls, .turn-toolbar, .exercise-heading")]
             .filter(element => element.getClientRects().length && element.scrollWidth > element.clientWidth + 1)
             .map(element => element.className)
     }));

@@ -43,21 +43,6 @@ button:focus-visible, select:focus-visible { outline: var(--lab-focus-ring); out
 .story-caption { min-height: 4.8em; margin: 1rem 0; max-width: 95ch; line-height: 1.6; color: var(--ink); }
 .reveal { transition: opacity 240ms ease; }
 .unrevealed { visibility: hidden; opacity: 0; pointer-events: none; }
-.harness-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin: 1.5rem 0 0; }
-.foundation-lesson[data-story="inside-the-harness"] .harness-columns { grid-template-columns: minmax(0, 1fr); max-width: 850px; margin-inline: auto; }
-.harness-context-group { min-width: 0; }
-.harness-responsibility { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: .5rem; border-top: 3px solid var(--app); padding-top: 1rem; }
-.foundation-lesson[data-story="inside-the-harness"] .harness-responsibility { border-top: 0; border-left: 3px solid var(--app); padding: .75rem; }
-.harness-responsibility h3 { margin: 0; }
-.harness-responsibility > p { grid-column: 1 / -1; margin: .35rem 0; color: var(--muted); line-height: 1.6; font-size: 13px; }
-.harness-context-aspects { display: grid; list-style: none; margin: 1rem 0 0; padding: 0 0 0 1rem; border-left: 1px solid var(--line); }
-.harness-context-aspects > li { padding: .75rem 0; border-bottom: 1px solid var(--line); }
-.harness-context-aspects h4 { font-size: 14px; font-weight: 500; margin: 0 0 .4rem; }
-.harness-context-aspects p, .harness-execution-parts { font-size: 13px; line-height: 1.6; margin: .4rem 0 0; }
-.harness-execution { min-width: 0; }
-.harness-execution-parts { padding-left: 1.25rem; margin-top: 1rem; }
-.harness-execution-parts li { padding: .5rem 0; }
-.harness-boundary-note { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .anatomy-story { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, .9fr); gap: 1.25rem; align-items: stretch; }
 .anatomy-story > .unrevealed { display: none; }
 .anatomy-purpose-picker { margin-bottom: .75rem; }
@@ -106,20 +91,6 @@ button:focus-visible, select:focus-visible { outline: var(--lab-focus-ring); out
     .anatomy-part h3 { font-size: 20px; }
     .anatomy-purpose-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.section-label { margin: 0 0 1rem; color: var(--accent); font-size: 12px; font-weight: 600; }
-.purpose-grid, .foundation-connectors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.purpose { display: flex; flex-direction: column; gap: .7rem; border-top: 3px solid var(--accent); padding: 1rem .5rem; min-width: 0; }
-.purpose:nth-child(2) { border-color: var(--blue); }
-.purpose:nth-child(3) { border-color: var(--agent); }
-.purpose:nth-child(4) { border-color: var(--app); }
-.purpose-number { font-size: 12px; color: var(--muted); }
-.purpose strong { font: 500 24px var(--lab-font-sans); }
-.purpose > span:last-child { color: var(--muted); line-height: 1.5; min-height: 3em; overflow-wrap: anywhere; }
-.foundation-connectors { color: var(--accent); font-size: 26px; text-align: center; padding-bottom: .65rem; }
-.shared-foundation { border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); padding: 1.25rem 0; }
-.core-pair { display: flex; align-items: center; justify-content: center; gap: 1.25rem; padding: .75rem 0; }
-.core-pair > span:not(.core-connector) { display: flex; align-items: center; gap: .65rem; font-size: 20px; }
-.core-connector { color: var(--accent); font-size: 28px; }
 .story-icon { display: inline-block; width: 24px; height: 24px; flex: 0 0 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 .application-icon { --icon: url('/icons/lucide/workflow.svg'); color: var(--app); }
 .model-icon { --icon: url('/icons/lucide/cpu.svg'); color: var(--blue); }
@@ -186,27 +157,7 @@ h3 { font-size: 18px; font-weight: 500; margin: .5rem 0; overflow-wrap: anywhere
 .example-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); border-bottom: 1px solid var(--line); }
 .example-picker button { flex: 1; min-width: 75px; padding: .65rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; }
 .example-picker button[aria-pressed='true'] { color: var(--accent); border-bottom-color: var(--accent); background: var(--lab-accent-soft); }
-.example-context { min-height: 100px; padding: 1rem 0 .5rem; }
-.example-context h3 { font: 500 22px var(--lab-font-sans); }
-.example-context p { color: var(--muted); line-height: 1.6; font-size: 13px; margin-bottom: 0; }
-.example-context .application-examples { margin: 0 0 .75rem; color: var(--ink); overflow-wrap: anywhere; }
-.example-caveat { margin: .5rem 0 1rem; font-size: 12px; color: var(--muted); line-height: 1.6; }
-.shared-core { padding: .5rem 0; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
-.shared-core p { text-align: center; font-size: 12px; color: var(--muted); line-height: 1.6; }
-.environment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
-.environment-grid section { padding: .5rem 1rem; min-width: 0; border-left: 3px solid var(--app); }
-.environment-grid .environment-cloud { border-left-color: var(--blue); }
-.environment-location { color: var(--muted); margin: 0; font-size: 12px; }
-dl { display: grid; gap: .5rem; line-height: 1.5; font-size: 13px; }
-dt { color: var(--muted); font-size: 12px; }
-dd { margin: 0 0 .5rem; min-height: 3em; overflow-wrap: anywhere; }
-.hosting-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); line-height: 1.6; padding-top: .75rem; border-top: 1px solid var(--line); }
-.trigger-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-.trigger-settings label { font-weight: 600; }
-.trigger-settings select { padding: .5rem; min-height: 40px; max-width: 100%; }
-.trigger-settings p { flex: 1 1 220px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 @container (max-width: 620px) {
-    .harness-columns { grid-template-columns: minmax(0, 1fr); }
     .cycle-diagram { grid-template-columns: 22px minmax(0, 1fr) 28px minmax(65px, .65fr); grid-template-rows: auto 28px auto 55px auto 28px auto; }
     .cycle-prepare { grid-area: 1 / 2; }
     .prepare-decide { grid-area: 2 / 2; transform: rotate(90deg); }
@@ -222,25 +173,14 @@ dd { margin: 0 0 .5rem; min-height: 3em; overflow-wrap: anywhere; }
     .cycle-feedback::before { left: auto; right: 0; top: -5px; border-left: 0; border-right: 2px solid var(--accent); }
     .cycle-feedback span { position: absolute; top: 45%; left: -8px; writing-mode: vertical-rl; transform: rotate(180deg); padding: .5rem .15rem; font-size: 11px; }
     .cycle-step { padding: .6rem; }
-    .purpose-grid, .foundation-connectors { gap: .4rem; }
-    .purpose { padding: .6rem .25rem; }
-    .purpose strong { font-size: 19px; }
-    .purpose > span:last-child { font-size: 12px; }
     .agent-boundary { padding: .5rem; }
     .story-node { padding: .65rem; }
     .composition-grid { grid-template-columns: minmax(0, 1fr) 105px minmax(0, 1fr); }
-    .environment-grid section { padding: .4rem .7rem; }
 }
 @container (max-width: 420px) {
     .agent-overview .composition-grid { grid-template-columns: minmax(0, 1fr); }
     .story-toolbar { gap: .4rem; }
     .story-caption { min-height: 8em; font-size: 13px; }
-    .purpose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .foundation-connectors { grid-template-columns: minmax(0, 1fr); }
-    .foundation-connectors span:not(:first-child) { display: none; }
-    .core-pair { gap: .65rem; flex-wrap: wrap; }
-    .core-pair > span:not(.core-connector) { font-size: 16px; gap: .4rem; }
-    .core-pair .story-icon { width: 18px; height: 18px; flex-basis: 18px; }
     .responsibilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .composition-grid { grid-template-columns: minmax(0, 1fr); }
     .model-node { grid-area: 1 / 1; }
@@ -256,7 +196,6 @@ dd { margin: 0 0 .5rem; min-height: 3em; overflow-wrap: anywhere; }
     .receive-path .path-line::after { top: auto; bottom: 0; left: -3px; transform: rotate(135deg); }
     .example-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .trigger-line { flex-wrap: wrap; }
-    .environment-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .reveal { transition: none; }

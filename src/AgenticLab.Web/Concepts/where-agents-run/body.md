@@ -1,16 +1,29 @@
 ## Where does an agent run?
 
 An agent is not an abstract thing in the cloud — its tool calls execute on a **real
-machine**, and it can do whatever that machine lets it. The same agent is far more
-powerful (and far riskier) depending on **where it runs**:
+machine**, and it can do whatever that machine lets it. Three parts can each run in a different
+place: the **client** you type into, the **harness** with its tools, and the **model service**.
+Where the harness runs decides what the agent can reach:
 
 - **Your own device** — a coding agent on your laptop can read and write your files, run
   shell commands, install packages, and reach the network *as you*. Maximum capability,
   maximum risk.
 - **A server you control** — a backend process acts within that server's permissions and
   network. It can't touch your laptop, but it may reach internal systems.
-- **A cloud service** — a hosted model reasons about your request but runs outside your
-  environment. It only "acts" through the tools the host gives it.
+- **A cloud service** — a hosted harness runs outside your environment. It only "acts"
+  through the tools and connections it is given.
+
+The model service is a separate choice: a local harness can still send its context to a remote
+model.
+
+## Four operating models
+
+- **A personal runtime** — the harness runs on your machine, for you.
+- **Your own service** — your team operates the harness on company infrastructure.
+- **A managed agent platform** — a provider runs your agent definition or code.
+- **An existing product** — a vendor runs the harness, and you configure it.
+
+Moving between them changes who operates the agent and what it can reach, not only its address.
 
 ## Why it matters
 

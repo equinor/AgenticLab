@@ -1,0 +1,9 @@
+{
+  "title": "Harness engineering",
+  "category": "core",
+  "summary": "Designing and configuring the software around the model: which tools it can request, which checks run, what it keeps and how it is customized.",
+  "links": [
+    { "label": "VS Code — Agent harnesses", "url": "https://code.visualstudio.com/blogs/2026/05/15/agent-harnesses-github-copilot-vscode" },
+    { "label": "VS Code — Understand agent customization", "url": "https://code.visualstudio.com/docs/agents/concepts/customization" }
+  ]
+}

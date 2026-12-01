@@ -1,0 +1,9 @@
+{
+  "title": "Prompt engineering",
+  "category": "core",
+  "summary": "Choosing the words of an instruction or a message so that the model does what you mean. It changes the answer, not what the model knows or can do.",
+  "links": [
+    { "label": "OpenAI — Prompt engineering", "url": "https://platform.openai.com/docs/guides/prompt-engineering" },
+    { "label": "Anthropic — Effective context engineering for AI agents", "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" }
+  ]
+}

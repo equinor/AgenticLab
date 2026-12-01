@@ -1,0 +1,20 @@
+@using AgenticLab.Web.Learning
+
+<div class="purpose-picker" data-purpose="@_selected.Id">
+    <div class="purpose-tabs" role="group" aria-label="Agent purpose">
+        @foreach (var example in PurposeExamples.All)
+        {
+            <button type="button" aria-pressed="@(_selected == example ? "true" : "false")" @onclick="() => _selected = example">@example.Title</button>
+        }
+    </div>
+    <div class="purpose-detail" aria-live="polite" aria-atomic="true">
+        <p class="purpose-products"><strong>Application examples:</strong> @_selected.ApplicationExamples</p>
+        <h4>@_selected.Task</h4>
+        <p><strong>Context:</strong> @_selected.Context</p>
+    </div>
+    <p class="purpose-caveat">Products can span several purposes. What they can do depends on the mode and configuration; these examples are illustrative, not product descriptions.</p>
+</div>
+
+@code {
+    private PurposeExample _selected = PurposeExamples.Default;
+}

@@ -7,8 +7,9 @@
         <LabButton Label="Next step" Icon="next" IconOnly="true" Disabled="@(!_story.CanNext)" OnClick="() => _story.Move(1)" />
         <LabButton Label="Show all steps" Icon="expand" Disabled="@_story.ShowAll" OnClick="_story.Complete" />
         <LabButton Label="Restart" Variant="quiet" Disabled="@(_story.Beat == 0)" OnClick="_story.Restart" />
+        <LabButton Label="Show example" Variant="quiet" Pressed="@_showExample" OnClick="() => _showExample = !_showExample" />
     </div>
-    <p class="loop-introduction">One user request can require several model requests. Each uses context constructed by the harness.</p>
+    <p class="loop-introduction">A <strong>turn</strong> is your message and everything until the answer or a stop. A <strong>round</strong> is one model call and the tool calls it requested. One turn can take several rounds; in the live flow, the loop counter counts the model calls.</p>
     <div class="turn-loop" role="group" aria-label="Agent loop: context management to model response to harness execution, then back to context management or an answer">
         @foreach (var node in LoopNodes)
         {
@@ -31,19 +32,38 @@
         <span class="return-edge @(_story.Beat >= 4 ? "traversed" : null)" aria-hidden="true"><span>Tool results</span></span>
     </div>
     <div class="turn-evidence" aria-live="polite" aria-atomic="true">
-        @foreach (var step in _story.ShowAll ? AgentLoopStory.Steps : new[] { _story.Step })
+        @foreach (var index in _story.ShowAll ? Enumerable.Range(0, AgentLoopStory.Steps.Count) : new[] { _story.Beat })
         {
+            var step = AgentLoopStory.Steps[index];
             <section class="step-evidence" data-step="@step.Id">
                 <h3>@step.Title</h3>
                 <p>@step.Detail</p>
+                @if (_showExample)
+                {
+                    <p class="step-example"><span>In a run:</span> @AgentLoopStory.Examples[index]</p>
+                }
             </section>
         }
     </div>
-    <p class="loop-note">The model requests actions. The harness executes permitted actions and controls the loop.</p>
+    @if (_story.Beat == AgentLoopStory.Steps.Count - 1)
+    {
+        <section class="rounds-purpose" aria-labelledby="rounds-purpose-title">
+            <h3 id="rounds-purpose-title">What the rounds are for</h3>
+            <ol class="rounds-path">
+                <li>Gather what is needed</li>
+                <li>Act</li>
+                <li>Check the result</li>
+                <li class="rounds-review">Then you review it</li>
+            </ol>
+            <p>Not every task needs all three. A question may need only gathering; a change needs acting and checking.</p>
+        </section>
+    }
+    <p class="loop-note">The model requests actions. The harness executes permitted actions and controls the loop. The result of one round decides the next, so the steps cannot be fixed in advance.</p>
 </section>
 
 @code {
     private readonly AgentLoopStory _story = new();
+    private bool _showExample;
 
     /// <summary>Moves one step, returning false when the page must navigate to another lesson.</summary>
     public bool TryMoveStep(int direction)

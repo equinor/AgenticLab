@@ -109,7 +109,8 @@ starting state, so it replaces the stored host preference for that load without 
 
 Order of application is host, agent, view, run options, prompt, after both catalogues load.
 `FlowDeepLink` in [Flow/FlowDeepLink.cs](../src/AgenticLab.Web/Flow/FlowDeepLink.cs) builds (`Href`),
-parses and applies links; the [agent guide](learning.md#agent-guide) uses it for **Show in live flow**.
+parses and applies links; the [agent guide](learning.md#try-it-in-live-flow) uses it for its **Try it in live flow**
+exercises and the security lesson's **Show in live flow**.
 There is no workspace-path parameter.
 
 ### Run controls

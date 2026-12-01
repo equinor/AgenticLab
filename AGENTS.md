@@ -50,7 +50,8 @@ mark returns to Home. Keep the optional React root route independent. `/flow` al
 query parameters (`host`, `agent`, `prompt`, `view`, `harness`, `mode`, `breakpoints`, `tools`) built, parsed
 and applied by [Flow/FlowDeepLink.cs](src/AgenticLab.Web/Flow/FlowDeepLink.cs) after the catalogues load;
 a deep link replaces the stored host for that load without saving it, pre-fills the composer and never sends.
-Only the guide's tool-calling lesson uses one (**Show in live flow**). See [docs/web-flow-page.md](docs/web-flow-page.md#deep-links).
+Guide lessons use them in their **Try it in live flow** exercises, and the security lesson in **Show in live flow**.
+See [docs/web-flow-page.md](docs/web-flow-page.md#deep-links).
 
 Home owns its teaser text independently of the learning journey. The local
 [home-teaser.js](src/AgenticLab.Web/wwwroot/js/home-teaser.js) custom element cycles three
@@ -346,7 +347,7 @@ other features or final verification and publication.
 - Skip routine tests, screenshots and extended validation during exploration. Use a focused check only when necessary to resolve a blocker or uncertainty. Do not expand verification for reassurance.
 - Defer test updates and full verification until the content and layout are settled or the user asks. Required contribution and publication checks still apply before delivery.
 - Reuse the running Web preview in watch mode for edits. Build or restart only when needed to show a change; do not run the whole solution for a lesson edit.
-- Do not change lesson **2.4 Anatomy of an agent** without specific, explicit permission. This includes indirect changes through shared components, state or styles.
+- Do not change the **Anatomy of an agent** lesson (`anatomy-of-agent`, currently 5.2) without specific, explicit permission. This includes indirect changes through shared components, state or styles.
 
 ## Documentation
 

@@ -1,0 +1,9 @@
+{
+  "title": "Observability",
+  "category": "core",
+  "summary": "Recording what an agent did, request by request: model calls, tool calls, results, tokens and time. A trace is the record of one run.",
+  "links": [
+    { "label": "OpenAI Agents SDK — Tracing", "url": "https://openai.github.io/openai-agents-python/tracing/" },
+    { "label": "OpenTelemetry — GenAI semantic conventions", "url": "https://github.com/open-telemetry/semantic-conventions-genai" }
+  ]
+}

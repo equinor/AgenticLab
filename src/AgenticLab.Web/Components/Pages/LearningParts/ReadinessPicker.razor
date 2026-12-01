@@ -1,0 +1,22 @@
+@using AgenticLab.Web.Learning
+
+<div class="readiness">
+    <p>One possible development path, not a ladder every agent must climb. Choose a stage to see what changes.</p>
+    <div class="readiness-picker" role="group" aria-label="Operational readiness">
+        @foreach (var level in HostingStory.ReadinessLevels)
+        {
+            <button type="button" aria-pressed="@(_level == level ? "true" : "false")" @onclick="() => _level = level">@level.Label</button>
+        }
+    </div>
+    <dl class="readiness-details" aria-live="polite">
+        <div><dt>Identity and access</dt><dd>@_level.Identity</dd></div>
+        <div><dt>State and isolation</dt><dd>@_level.State</dd></div>
+        <div><dt>Reliability and cost</dt><dd>@_level.Reliability</dd></div>
+        <div><dt>Controls and release</dt><dd>@_level.Control</dd></div>
+    </dl>
+    <p class="constraint">Moving code does not move its permissions, files, sessions or secrets. Validate tool compatibility, data residency, network access and recovery in the target environment.</p>
+</div>
+
+@code {
+    private HostingReadiness _level = HostingStory.ReadinessLevels[0];
+}

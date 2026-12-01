@@ -1,0 +1,9 @@
+{
+  "title": "Loop engineering",
+  "category": "core",
+  "summary": "Designing work that takes more than one turn: when to start the agent again, where progress is kept, and what proves that the work is done.",
+  "links": [
+    { "label": "Anthropic — Effective harnesses for long-running agents", "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" },
+    { "label": "Anthropic — Building effective agents", "url": "https://www.anthropic.com/research/building-effective-agents" }
+  ]
+}

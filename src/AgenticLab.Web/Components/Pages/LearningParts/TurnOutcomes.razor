@@ -1,0 +1,39 @@
+@using AgenticLab.Web.Learning
+
+<details class="turn-outcomes">
+    <summary>Worked example: one file read, six outcomes</summary>
+    <p class="outcomes-task"><strong>Task:</strong> @AgentTurnStory.Task</p>
+    <div class="outcome-picker" role="group" aria-label="Outcome">
+        @foreach (var scenario in AgentTurnStory.Scenarios)
+        {
+            <button type="button" aria-pressed="@(_story.Scenario == scenario ? "true" : "false")"
+                    @onclick="() => _story.Select(scenario.Id)">@scenario.Title</button>
+        }
+    </div>
+    <ol class="outcome-steps" data-scenario="@_story.Scenario.Id" aria-live="polite">
+        @foreach (var step in _story.Scenario.Steps)
+        {
+            <li data-step="@step.Id">
+                <p class="outcome-actor">@step.Actor</p>
+                <h4>@step.Title</h4>
+                <p>@step.Explanation</p>
+                @if (step.Request is not null)
+                {
+                    <details>
+                        <summary>@step.EvidenceLabel</summary>
+                        <pre>@step.Evidence</pre>
+                    </details>
+                }
+                else
+                {
+                    <p class="outcome-evidence-label">@step.EvidenceLabel</p>
+                    <pre>@step.Evidence</pre>
+                }
+            </li>
+        }
+    </ol>
+</details>
+
+@code {
+    private readonly AgentTurnStory _story = new();
+}

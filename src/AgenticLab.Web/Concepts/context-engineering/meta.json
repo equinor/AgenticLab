@@ -1,0 +1,9 @@
+{
+  "title": "Context engineering",
+  "category": "core",
+  "summary": "Choosing everything the model sees in a request, and what stays out: instructions, tool descriptions, history, retrieved content and tool results.",
+  "links": [
+    { "label": "Anthropic — Effective context engineering for AI agents", "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" },
+    { "label": "VS Code — Understand context in AI agents", "url": "https://code.visualstudio.com/docs/agents/concepts/context" }
+  ]
+}

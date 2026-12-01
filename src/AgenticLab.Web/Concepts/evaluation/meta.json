@@ -1,0 +1,9 @@
+{
+  "title": "Evaluation",
+  "category": "core",
+  "summary": "Repeatable tasks with a check, each run several times, to measure how well an agent works and to compare versions. A single good run proves little.",
+  "links": [
+    { "label": "Anthropic — Demystifying evals for AI agents", "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents" },
+    { "label": "Anthropic — Building effective agents", "url": "https://www.anthropic.com/research/building-effective-agents" }
+  ]
+}
