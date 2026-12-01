@@ -352,11 +352,13 @@ or [Copilot 365](src/AgenticLab.Examples.Copilot365/README.md) for workplace cha
 over synthetic Microsoft 365 data. The [Security Lab](src/AgenticLab.Examples.Security/README.md) replays
 scripted, fully simulated attacks (indirect prompt injection, data exfiltration via a tool, tool poisoning)
 offline, without a model provider.
+[Prospect Evaluation](src/AgenticLab.Examples.ProspectEvaluation/README.md) shows one coordinator iterating a synthetic
+concept with nine remote specialists and host-calculated economics.
 Every non-default host is an opt-in example, including **ChatGPT**, **Gemini**, **GitHub Copilot**,
-**Claude Code**, **Claude**, **Copilot 365**, **Security Lab** and **Windfarm**. Each owns its host-specific prompts,
+**Claude Code**, **Claude**, **Copilot 365**, **Security Lab**, **Windfarm** and **Prospect Evaluation**. Each owns its host-specific prompts,
 branding and tests. The shared learning guide remains available independently of enabled examples.
 Use `Examples:<id>:Enabled=true` with IDs `chatgpt`, `gemini`, `copilot`, `claude-code`, `claude`,
-`copilot365`, `security` or `windfarm`; flags can be combined. AppHost's Development settings enable `chatgpt`,
+`copilot365`, `security`, `windfarm` or `prospect`; flags can be combined. AppHost's Development settings enable `chatgpt`,
 `copilot`, `copilot365` and `security`; use `--Examples:<id>:Enabled=false` to disable one. Other environments
 start with only Default unless examples are explicitly enabled.
 

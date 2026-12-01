@@ -4,6 +4,7 @@ using Microsoft.Agents.AI.Hosting;
 using Microsoft.Extensions.AI;
 using AgenticLab.Extensibility.Examples;
 using AgenticLab.Examples.Windfarm;
+using AgenticLab.Examples.ProspectEvaluation;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddModelDefaults();
@@ -11,6 +12,7 @@ builder.Configuration.AddModelDefaults();
 // OpenTelemetry, health checks, service discovery and resilience.
 builder.AddServiceDefaults();
 builder.Services.AddExample<WindfarmExample>(builder.Configuration, ExampleHost.A2A);
+builder.Services.AddExample<ProspectExample>(builder.Configuration, ExampleHost.A2A);
 
 var connection = new ModelConnectionOptions(builder.Configuration);
 var modelChoices = new ModelChoices(builder.Configuration, connection);

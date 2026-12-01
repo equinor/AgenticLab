@@ -13,6 +13,7 @@
     <Project Path="src/AgenticLab.Examples.Copilot365/AgenticLab.Examples.Copilot365.csproj" />
     <Project Path="src/AgenticLab.Examples.Security/AgenticLab.Examples.Security.csproj" />
     <Project Path="src/AgenticLab.Examples.Windfarm/AgenticLab.Examples.Windfarm.csproj" />
+    <Project Path="src/AgenticLab.Examples.ProspectEvaluation/AgenticLab.Examples.ProspectEvaluation.csproj" />
     <Project Path="src/AgenticLab.McpServer/AgenticLab.McpServer.csproj" />
     <Project Path="src/AgenticLab.ModelProviders/AgenticLab.ModelProviders.csproj" />
     <Project Path="src/AgenticLab.ServiceDefaults/AgenticLab.ServiceDefaults.csproj" />
@@ -30,6 +31,7 @@
     <Project Path="src/AgenticLab.Examples.Gemini/Tests/AgenticLab.Examples.Gemini.Tests.csproj" />
     <Project Path="src/AgenticLab.Examples.Security/Tests/AgenticLab.Examples.Security.Tests.csproj" />
     <Project Path="src/AgenticLab.Examples.Windfarm/Tests/AgenticLab.Examples.Windfarm.Tests.csproj" />
+    <Project Path="src/AgenticLab.Examples.ProspectEvaluation/Tests/AgenticLab.Examples.ProspectEvaluation.Tests.csproj" />
     <Project Path="tests/AgenticLab.AiService.Tests/AgenticLab.AiService.Tests.csproj" />
     <Project Path="tests/AgenticLab.Bff.Tests/AgenticLab.Bff.Tests.csproj" />
     <Project Path="tests/AgenticLab.Web.Tests/AgenticLab.Web.Tests.csproj" />

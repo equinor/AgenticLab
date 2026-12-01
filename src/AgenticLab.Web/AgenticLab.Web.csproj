@@ -18,6 +18,7 @@
     <ProjectReference Include="..\AgenticLab.Examples.Copilot365\AgenticLab.Examples.Copilot365.csproj" />
     <ProjectReference Include="..\AgenticLab.Examples.Security\AgenticLab.Examples.Security.csproj" />
     <ProjectReference Include="..\AgenticLab.Examples.Windfarm\AgenticLab.Examples.Windfarm.csproj" />
+    <ProjectReference Include="..\AgenticLab.Examples.ProspectEvaluation\AgenticLab.Examples.ProspectEvaluation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

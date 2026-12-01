@@ -32,6 +32,7 @@ Service hosts, reusable .NET libraries and optional example modules plus a React
 | [src/AgenticLab.Examples.Copilot365](src/AgenticLab.Examples.Copilot365/README.md) | Optional workplace Copilot example: three agents, host prompt, simulated Microsoft 365 tools/data, resource/risk metadata and tests. No custom panel or protocol service. |
 | [src/AgenticLab.Examples.Security](src/AgenticLab.Examples.Security/README.md) | Optional Security Lab: six `IScriptedModelAgent` agents replaying deterministic attack scenarios (indirect prompt injection, data exfiltration via a tool, tool poisoning, hidden text in an image via a simulated vision step, dangerous command execution via a simulated shell, defended twin) over in-process fakes, with a read-only briefing panel and tests. No provider, network, mail, image decoding or process start. |
 | [src/AgenticLab.Examples.Windfarm](src/AgenticLab.Examples.Windfarm/README.md) | Optional self-contained example RCL. All domain content, API/protocol adapters, UI, assets, docs and tests stay here; existing hosts load its role contributions. |
+| [src/AgenticLab.Examples.ProspectEvaluation](src/AgenticLab.Examples.ProspectEvaluation/README.md) | Optional multi-agent example (host key `prospect`): one coordinator iterating a synthetic field-development concept, nine persona-only A2A specialists, five read-only MCP input tools, host-calculated estimates and economics, a read-only chart panel and tests. Same role layout as Windfarm. |
 | [src/AgenticLab.McpServer](src/AgenticLab.McpServer/Program.cs) | Minimal Model Context Protocol (MCP) server exposing a `GetCurrentTime` tool over HTTP. Consumed by the AiService over MCP. |
 | [src/AgenticLab.A2AServer](src/AgenticLab.A2AServer/Program.cs) | Minimal Agent2Agent (A2A) server hosting **config-declared persona-only agents** (a Research agent and a Poet by default) over the A2A protocol (Microsoft Agent Framework's `AddAIAgent` + `MapA2AJsonRpc`), plus a `GET /agents` discovery endpoint. Called by the AiService's `Orchestrator` agent over A2A. Answers on the run's selected model from the `X-AgenticLab-Model` header, validated against its own allow-list ([SelectableModels](src/AgenticLab.A2AServer/SelectableModels.cs)). |
 
@@ -164,7 +165,7 @@ default items. Module-specific launch and verification steps belong in its READM
 Base configuration enables only Default. AppHost's Development settings additionally enable `chatgpt`,
 `copilot`, `copilot365` and `security`; `Examples:<id>:Enabled=false` overrides these defaults. Other environments
 remain Default-only unless configured otherwise. The additional host module IDs are
-`chatgpt`, `gemini`, `copilot`, `claude-code`, `claude`, `copilot365`, `security` and `windfarm`; use
+`chatgpt`, `gemini`, `copilot`, `claude-code`, `claude`, `copilot365`, `security`, `windfarm` and `prospect`; use
 `Examples:<id>:Enabled=true` to opt in. AiService and Web explicitly register the participating
 modules. Harness-only manifests declare no owned agents: `SharedAgentNames` supplies the existing
 ChatAgent/Ask/Plan/Coder identities, registered once in core. ChatGPT alone adds its dedicated

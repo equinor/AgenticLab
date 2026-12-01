@@ -12,7 +12,7 @@ Base configuration enables only **Default**. AppHost Development additionally en
 example configuration; `--Examples:<id>:Enabled=false` overrides a Development default.
 
 Enable modules with `Examples:<id>:Enabled=true`. IDs are `chatgpt`, `gemini`, `copilot`,
-`claude-code`, `claude`, `copilot365`, `security` and `windfarm`; flags can be combined. Copilot365's API host
+`claude-code`, `claude`, `copilot365`, `security`, `windfarm` and `prospect`; flags can be combined. Copilot365's API host
 key is `microsoft365`; the others use their module ID.
 
 ```sh
@@ -142,3 +142,4 @@ shared Learn content. See the [design system](design-system.md).
 | Copilot 365 | Workplace chat, research and analysis over synthetic Microsoft 365 data; no custom panel | [Project README](../src/AgenticLab.Examples.Copilot365/README.md), [module tests](../src/AgenticLab.Examples.Copilot365/Tests) |
 | Security Lab | Scripted, fully simulated attack scenarios (indirect prompt injection, data exfiltration via a tool, tool poisoning, hidden text in an image, dangerous command execution) plus a defended twin; offline `IScriptedModelAgent` model, read-only briefing panel with a receipt image | [Project README](../src/AgenticLab.Examples.Security/README.md), [adding an agent](../src/AgenticLab.Examples.Security/Agents/README.md), [module tests](../src/AgenticLab.Examples.Security/Tests) |
 | Windfarm | Synthetic alarm investigation, remote specialist review and human-approved planned inspection | [Project README](../src/AgenticLab.Examples.Windfarm/README.md), [module tests](../src/AgenticLab.Examples.Windfarm/Tests) |
+| Prospect Evaluation | One coordinator iterating a synthetic field-development concept with nine remote specialists, host-calculated economics and a read-only chart panel | [Project README](../src/AgenticLab.Examples.ProspectEvaluation/README.md), [module tests](../src/AgenticLab.Examples.ProspectEvaluation/Tests) |

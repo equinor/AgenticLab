@@ -1,0 +1,44 @@
+@baseUrl = http://localhost:5039
+@api = {{baseUrl}}/examples/prospect/api
+@conversation = prospect-http-demo
+@prospect = lyngholm
+
+### Development-only module OpenAPI
+GET {{api}}/openapi/prospect.json
+
+### List the synthetic prospects
+GET {{api}}/prospects
+
+### Read the resource range, chance of success and exploration cost
+GET {{api}}/prospects/{{prospect}}/resources
+
+### Read reservoir and fluid characteristics
+GET {{api}}/prospects/{{prospect}}/reservoir
+
+### Read water depth, wave height and distances to host and shore
+GET {{api}}/prospects/{{prospect}}/metocean
+
+### Read illustrative unit costs
+GET {{api}}/prospects/{{prospect}}/benchmarks
+
+### Read illustrative price, fiscal, tariff and permitting terms
+GET {{api}}/prospects/{{prospect}}/commercial
+
+### Start an isolated evaluation bound to a conversation
+# @name created
+POST {{api}}/cases
+Content-Type: application/json
+
+{ "conversationId": "{{conversation}}", "prospectId": "{{prospect}}" }
+
+### Find the active case (204 when there is none)
+GET {{api}}/cases/active?conversationId={{conversation}}
+
+### Read the case with its revisions, reviews and history
+GET {{api}}/cases/{{created.response.body.id}}?conversationId={{conversation}}
+
+### Archive the case
+POST {{api}}/cases/{{created.response.body.id}}/archive
+Content-Type: application/json
+
+{ "conversationId": "{{conversation}}" }

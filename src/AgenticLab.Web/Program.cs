@@ -11,6 +11,7 @@ using AgenticLab.Examples.Gemini;
 using AgenticLab.Examples.Copilot365;
 using AgenticLab.Examples.Security;
 using AgenticLab.Examples.Windfarm;
+using AgenticLab.Examples.ProspectEvaluation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,7 @@ builder.Services.AddExample<GeminiExample>(builder.Configuration, ExampleHost.We
 builder.Services.AddExample<Copilot365Example>(builder.Configuration, ExampleHost.Web);
 builder.Services.AddExample<SecurityExample>(builder.Configuration, ExampleHost.Web);
 builder.Services.AddExample<WindfarmExample>(builder.Configuration, ExampleHost.Web);
+builder.Services.AddExample<ProspectExample>(builder.Configuration, ExampleHost.Web);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

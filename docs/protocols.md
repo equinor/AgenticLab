@@ -48,7 +48,7 @@ The discovered roster is split by ownership. Agents named in an enabled example'
 (`SharedAgentNames`). `GetTools()` builds the shared `DelegateToAgent` tool, whose description and
 unknown-agent reply list only shared agents, so core agents never see or reach example specialists.
 Examples call `GetTools(names)` for a tool bounded to their own specialists. Adding an unclaimed agent
-under `A2A:Agents` therefore reaches `Orchestrator` without a code change, while enabling Windfarm
+under `A2A:Agents` therefore reaches `Orchestrator` without a code change, while enabling Windfarm or Prospect Evaluation
 does not widen it. `IAgentDelegation.InvokeAsync` stays unbounded; examples enforce their allowlists.
 
 `Orchestrator` has `Calculate` plus delegation: arithmetic can stay local while specialist questions
@@ -137,7 +137,7 @@ available; agents work after discovery without a restart.
 
 Select Default's **orchestrator** mode and enable **A2A agents** in View options. Each agent in the
 selected agent's `RemoteAgentNames` appears as **Harness + Model** below the main flow: Research and
-Poet for Orchestrator, only its three reviewers for the Windfarm coordinator. Research and Poet share
+Poet for Orchestrator, only its three reviewers for the Windfarm coordinator, only its nine specialists for the Prospect coordinator. Research and Poet share
 one separate A2A service process; their model nodes indicate roles, not separate known deployments.
 
 Arrows distinguish **Delegation requested** from **Result returned**. A request is not confirmation

@@ -9,6 +9,7 @@ using AgenticLab.Examples.Gemini;
 using AgenticLab.Examples.Copilot365;
 using AgenticLab.Examples.Security;
 using AgenticLab.Examples.Windfarm;
+using AgenticLab.Examples.ProspectEvaluation;
 using AgenticLab.ModelProviders;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,6 +40,7 @@ builder.Services.AddExample<GeminiExample>(builder.Configuration, ExampleHost.Ai
 builder.Services.AddExample<Copilot365Example>(builder.Configuration, ExampleHost.AiService);
 builder.Services.AddExample<SecurityExample>(builder.Configuration, ExampleHost.AiService);
 builder.Services.AddExample<WindfarmExample>(builder.Configuration, ExampleHost.AiService);
+builder.Services.AddExample<ProspectExample>(builder.Configuration, ExampleHost.AiService);
 
 var app = builder.Build();
 

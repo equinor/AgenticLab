@@ -1,0 +1,268 @@
+@implements IExamplePanel
+@implements IDisposable
+
+<section class="prospect-panel" aria-label="Prospect evaluation case">
+    <header class="panel-heading">
+        <div><h2>Prospect Evaluation</h2><LabStatus Label="Synthetic data" Tone="warning" /></div>
+        <LabButton Label="Refresh case" Icon="live" IconOnly="true" Variant="quiet" OnClick="RefreshAsync" Disabled="@Locked" />
+    </header>
+    <div class="prospect-row">
+        <LabField For="prospect-select" Label="Prospect">
+            <select id="prospect-select" @bind="_prospect" disabled="@Locked">
+                @foreach (var prospect in _state.Prospects)
+                {
+                    <option value="@prospect.Id">@($"{prospect.Name} ({prospect.Fluid})")</option>
+                }
+            </select>
+        </LabField>
+        <LabButton Label="@(_state.Snapshot is null ? "Start evaluation" : "Reset evaluation")" Icon="new"
+                   OnClick="StartAsync" Busy="_state.Busy" Disabled="@(Context.Running || _state.Prospects.Count == 0)" />
+    </div>
+    @if (_state.Error is { } error)
+    {
+        <p class="case-error" role="alert">@error</p>
+    }
+    @if (_state.Snapshot is { } current)
+    {
+        var selected = _state.Selected;
+        <div class="case-status">
+            <strong>@current.Prospect.Name</strong>
+            <LabStatus Label="@StageLabel(current.Stage)" Tone="@StageTone(current.Stage)" Busy="Context.Running" />
+            <span class="case-id" title="@current.Id">@($"{current.Id[..8]} / {current.Revisions.Count} of {current.MaxRevisions} revisions")</span>
+        </div>
+        <p class="play">@current.Prospect.Play</p>
+        @if (current.Recommendation is { } recommendation)
+        {
+            <div class="recommendation">
+                <strong>@RecommendationLabel(recommendation)</strong>
+                <span>@RecommendationNote(recommendation)</span>
+                <p>@recommendation.Summary</p>
+                @if (recommendation.OpenConcerns.Count > 0)
+                {
+                    <details>
+                        <summary>@($"{recommendation.OpenConcerns.Count} open concerns")</summary>
+                        <ul>
+                            @foreach (var concern in recommendation.OpenConcerns)
+                            {
+                                <li>@concern</li>
+                            }
+                        </ul>
+                    </details>
+                }
+                <span class="record-id" title="@recommendation.Hash">@($"Record {recommendation.Hash[..12]}")</span>
+            </div>
+        }
+        @if (current.Revisions.Count == 0)
+        {
+            <p class="hint">No concept yet. Ask the coordinator to evaluate this prospect.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="revisions">
+                    <caption>Concept revisions (MUSD unless stated)</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Revision</th><th scope="col">Concept</th><th scope="col">NPV</th><th scope="col">Risked NPV</th>
+                            <th scope="col">IRR %</th><th scope="col">Break-even USD/boe</th><th scope="col">CAPEX</th><th scope="col">Reviews</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var revision in current.Revisions)
+                        {
+                            var number = revision.Number;
+                            var kpis = revision.Evaluation.Economics?.Kpis;
+                            <tr>
+                                <th scope="row">
+                                    <LabButton Label="@RevisionLabel(current, number)" Variant="quiet" Title="@($"Show revision {number}")"
+                                               Pressed="@(selected?.Number == number)" OnClick="@(() => _state.Select(number))" />
+                                </th>
+                                <td class="concept">@ConceptLabel(revision.Concept)</td>
+                                <td>@Amount(kpis?.NpvMusd)</td>
+                                <td>@Amount(kpis?.RiskedNpvMusd)</td>
+                                <td>@F(kpis?.IrrPercent)</td>
+                                <td>@F(kpis?.BreakEvenUsdPerBoe)</td>
+                                <td>@Amount(kpis?.CapexMusd)</td>
+                                <td>@($"{revision.Reviews.Count}/{ProspectDisciplines.All.Count}")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (selected is not null)
+        {
+            var evaluation = selected.Evaluation;
+            <h3>@($"Revision {selected.Number}: from reservoir to market")</h3>
+            <ol class="chain">
+                @foreach (var step in Chain(evaluation))
+                {
+                    <li><strong>@step.Title</strong><span>@step.Detail</span></li>
+                }
+            </ol>
+            <p class="rationale">@selected.Rationale</p>
+            <details class="reviews" open>
+                <summary>@($"Specialist reviews ({selected.Reviews.Count} of {ProspectDisciplines.All.Count})")</summary>
+                <ul>
+                    @foreach (var discipline in ProspectDisciplines.All)
+                    {
+                        var review = selected.Reviews.FirstOrDefault(item => item.AgentName == discipline.AgentName);
+                        <li>
+                            <span class="review-head"><strong>@discipline.Title</strong><LabStatus Label="@VerdictLabel(review, selected.Number)" Tone="@VerdictTone(review)" /></span>
+                            @if (review is not null)
+                            {
+                                <span>@review.Observations</span>
+                                @foreach (var concern in review.Concerns)
+                                {
+                                    <span class="concern">@($"Concern: {concern}")</span>
+                                }
+                                @foreach (var suggestion in review.Suggestions)
+                                {
+                                    <span>@($"Suggestion: {suggestion}")</span>
+                                }
+                            }
+                        </li>
+                    }
+                </ul>
+            </details>
+            @if (evaluation.Economics is { } economics)
+            {
+                var nets = economics.CashFlow.Select(year => year.NetMusd).ToArray();
+                var cumulative = economics.CashFlow.Select(year => year.CumulativeDiscountedMusd).ToArray();
+                var zero = ChartGeometry.Baseline(PlotHeight, nets, cumulative);
+                <dl class="kpis">
+                    <div><dt>Unit cost</dt><dd>@($"{F(economics.Kpis.UnitCostUsdPerBoe)} USD/boe")</dd></div>
+                    <div><dt>Recovered</dt><dd>@($"{F(economics.Kpis.RecoveredMmboe)} MMboe")</dd></div>
+                    <div><dt>Plateau</dt><dd>@($"{F(economics.Kpis.PlateauKboed)} kboed")</dd></div>
+                    <div><dt>First production</dt><dd>@economics.Kpis.FirstProductionYear</dd></div>
+                    <div><dt>Chance of success</dt><dd>@F(economics.Kpis.ProbabilityOfSuccess * 100, "0")%</dd></div>
+                </dl>
+                <figure>
+                    <figcaption>Net cash flow per year (bars) and cumulative discounted cash flow (line). The two share the zero line but not the scale.</figcaption>
+                    <svg class="chart" viewBox="0 0 320 112" role="img" aria-label="@CashFlowSummary(economics)">
+                        @foreach (var bar in ChartGeometry.Bars(nets, PlotWidth, PlotHeight, zero))
+                        {
+                            <rect class="@(bar.Negative ? "bar negative" : "bar")" x="@N(bar.X)" y="@N(bar.Y)" width="@N(bar.Width)" height="@N(bar.Height)" />
+                        }
+                        <line class="axis" x1="0" x2="320" y1="@N(zero)" y2="@N(zero)" />
+                        <polyline class="trend" points="@ChartGeometry.Line(cumulative, PlotWidth, PlotHeight, zero)" />
+                        <text class="tick" x="0" y="110">@economics.CashFlow[0].Year</text>
+                        <text class="tick end" x="320" y="110">@economics.CashFlow[^1].Year</text>
+                    </svg>
+                    <details>
+                        <summary>Cash flow table (MUSD)</summary>
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Year</th><th scope="col">MMboe</th><th scope="col">Revenue</th><th scope="col">CAPEX</th>
+                                        <th scope="col">OPEX</th><th scope="col">Tax</th><th scope="col">Net</th><th scope="col">Cumulative discounted</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var year in economics.CashFlow)
+                                    {
+                                        <tr>
+                                            <th scope="row">@year.Year</th><td>@F(year.ProductionMmboe, "0.##")</td><td>@Amount(year.RevenueMusd)</td>
+                                            <td>@Amount(year.CapexMusd)</td><td>@Amount(year.OpexMusd)</td><td>@Amount(year.TaxMusd)</td>
+                                            <td>@Amount(year.NetMusd)</td><td>@Amount(year.CumulativeDiscountedMusd)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </figure>
+                <table class="sensitivities">
+                    <caption>NPV sensitivities (MUSD)</caption>
+                    <thead><tr><th scope="col">Case</th><th scope="col">NPV</th><th scope="col">Change</th></tr></thead>
+                    <tbody>
+                        @foreach (var sensitivity in economics.Sensitivities)
+                        {
+                            <tr><th scope="row">@sensitivity.Name</th><td>@Amount(sensitivity.NpvMusd)</td><td>@Amount(sensitivity.DeltaMusd)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            <figure>
+                <figcaption>@($"CAPEX phasing: {Amount(evaluation.CostSchedule.CapexMusd)} MUSD in total")</figcaption>
+                <svg class="chart" viewBox="0 0 320 112" role="img" aria-label="@PhasingSummary(evaluation.CostSchedule)">
+                    @foreach (var bar in ChartGeometry.Bars(evaluation.CostSchedule.Phasing.Select(year => year.Musd).ToArray(), PlotWidth, PlotHeight, PlotHeight))
+                    {
+                        <rect class="bar" x="@N(bar.X)" y="@N(bar.Y)" width="@N(bar.Width)" height="@N(bar.Height)" />
+                    }
+                    <line class="axis" x1="0" x2="320" y1="@N(PlotHeight)" y2="@N(PlotHeight)" />
+                    <text class="tick" x="0" y="110">@evaluation.CostSchedule.Phasing[0].Year</text>
+                    <text class="tick end" x="320" y="110">@evaluation.CostSchedule.Phasing[^1].Year</text>
+                </svg>
+                <details>
+                    <summary>CAPEX phasing table (MUSD)</summary>
+                    <table>
+                        <thead><tr><th scope="col">Year</th><th scope="col">CAPEX</th></tr></thead>
+                        <tbody>
+                            @foreach (var year in evaluation.CostSchedule.Phasing)
+                            {
+                                <tr><th scope="row">@year.Year</th><td>@Amount(year.Musd)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            </figure>
+            <figure>
+                <figcaption>@($"Schedule: first production in {evaluation.CostSchedule.FirstProductionYear}")</figcaption>
+                <svg class="chart" viewBox="@($"0 0 320 {evaluation.CostSchedule.Phases.Length * RowHeight + 14}")" role="img" aria-label="@ScheduleSummary(evaluation.CostSchedule)">
+                    @foreach (var span in ChartGeometry.Spans(Phases(evaluation.CostSchedule), 320 - LabelWidth, RowHeight))
+                    {
+                        <g>
+                            <text class="tick" x="0" y="@N(span.Y + 11)">@span.Label</text>
+                            <rect class="bar" x="@N(LabelWidth + span.X)" y="@N(span.Y + 2)" width="@N(span.Width)" height="@N(span.Height)" />
+                        </g>
+                    }
+                    <text class="tick" x="@N(LabelWidth)" y="@N(evaluation.CostSchedule.Phases.Length * RowHeight + 12)">@ProspectEstimator.BaseYear</text>
+                    <text class="tick end" x="320" y="@N(evaluation.CostSchedule.Phases.Length * RowHeight + 12)">@evaluation.CostSchedule.FirstProductionYear</text>
+                </svg>
+                <details>
+                    <summary>Schedule table</summary>
+                    <table>
+                        <thead><tr><th scope="col">Phase</th><th scope="col">Start</th><th scope="col">End</th></tr></thead>
+                        <tbody>
+                            @foreach (var phase in evaluation.CostSchedule.Phases)
+                            {
+                                <tr><th scope="row">@phase.Name</th><td>@Month(phase.StartMonth)</td><td>@Month(phase.EndMonth)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            </figure>
+        }
+        @if (current.Revisions.Count(revision => revision.Evaluation.Economics is not null) > 1)
+        {
+            var evaluated = current.Revisions.Where(revision => revision.Evaluation.Economics is not null).ToArray();
+            var risked = evaluated.Select(revision => revision.Evaluation.Economics!.Kpis.RiskedNpvMusd).ToArray();
+            var riskedZero = ChartGeometry.Baseline(PlotHeight, risked);
+            var bars = ChartGeometry.Bars(risked, PlotWidth, PlotHeight, riskedZero);
+            <figure>
+                <figcaption>Risked NPV by revision (MUSD)</figcaption>
+                <svg class="chart" viewBox="0 0 320 112" role="img" aria-label="@RevisionSummary(evaluated)">
+                    @for (var index = 0; index < bars.Count; index++)
+                    {
+                        <g>
+                            <rect class="@(bars[index].Negative ? "bar negative" : "bar")" x="@N(bars[index].X)" y="@N(bars[index].Y)" width="@N(bars[index].Width)" height="@N(bars[index].Height)" />
+                            <text class="tick middle" x="@N(bars[index].X + bars[index].Width / 2)" y="110">@($"R{evaluated[index].Number}: {Amount(risked[index])}")</text>
+                        </g>
+                    }
+                    <line class="axis" x1="0" x2="320" y1="@N(riskedZero)" y2="@N(riskedZero)" />
+                </svg>
+            </figure>
+        }
+        <details class="audit">
+            <summary>@($"Case history ({current.Audit.Count})")</summary>
+            <ol>
+                @foreach (var entry in current.Audit)
+                {
+                    <li><strong>@entry.Action</strong><span>@entry.Detail</span></li>
+                }
+            </ol>
+        </details>
+    }
+</section>

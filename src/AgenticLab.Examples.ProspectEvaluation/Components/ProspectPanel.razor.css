@@ -1,0 +1,47 @@
+.prospect-panel { flex: 0 1 auto; min-height: 140px; max-height: min(52dvh, 600px); overflow-y: auto; padding: 12px 20px; border-bottom: 1px solid var(--lab-border); color: var(--lab-ink); font: var(--lab-text-sm)/1.5 var(--lab-font-sans); letter-spacing: 0; }
+.panel-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.panel-heading > div { flex: 1; min-width: 0; }
+h2 { margin: 0 0 2px; font-size: 15px; line-height: 1.3; font-weight: 600; }
+h3 { margin: 14px 0 6px; font-size: 13px; line-height: 1.3; font-weight: 600; }
+.prospect-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.case-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.case-id, .record-id { color: var(--lab-muted); font: var(--lab-text-xs)/1.5 var(--lab-font-mono); overflow-wrap: anywhere; }
+.case-id { margin-left: auto; }
+p { margin: 8px 0; overflow-wrap: anywhere; }
+.play, .hint, .rationale, figcaption, caption { color: var(--lab-muted); }
+.case-error { color: var(--lab-danger); }
+.recommendation { margin-top: 10px; border-left: 3px solid var(--lab-accent); padding-left: 10px; }
+.recommendation > span { display: block; color: var(--lab-muted); }
+.table-scroll { overflow-x: auto; margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: var(--lab-text-xs); font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding-bottom: 4px; }
+th, td { padding: 3px 6px; border-bottom: 1px solid var(--lab-border); text-align: right; vertical-align: top; white-space: nowrap; }
+th[scope="row"], th:first-child, td.concept { text-align: left; }
+td.concept { white-space: normal; min-width: 160px; }
+thead th { color: var(--lab-muted); font-weight: 500; white-space: normal; }
+.chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chain li { border: 1px solid var(--lab-border); border-radius: var(--lab-radius-sm); padding: 6px 8px; }
+.chain li span, .reviews li > span, .audit li span { display: block; color: var(--lab-muted); overflow-wrap: anywhere; }
+details { margin-top: 10px; border-top: 1px solid var(--lab-border); padding-top: 8px; }
+figure details, .recommendation details { border-top: 0; margin-top: 4px; padding-top: 0; }
+summary { cursor: pointer; font-weight: 500; }
+summary:focus-visible { outline: var(--lab-focus-ring); outline-offset: 2px; }
+ul, ol { margin: 8px 0; padding-left: 20px; }
+.reviews ul { padding-left: 0; list-style: none; }
+li { margin-block: 6px; overflow-wrap: anywhere; }
+.reviews .review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--lab-ink); }
+.reviews .concern { color: var(--lab-danger); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px 12px; margin: 10px 0; }
+.kpis dt { color: var(--lab-muted); }
+.kpis dd { margin: 0; font-variant-numeric: tabular-nums; }
+figure { margin: 12px 0 0; }
+.chart { display: block; width: 100%; max-width: 480px; height: auto; margin-top: 4px; }
+.chart .bar { fill: var(--lab-accent); }
+.chart .bar.negative { fill: var(--lab-danger); }
+.chart .axis { stroke: var(--lab-muted); stroke-width: 1; }
+.chart .trend { fill: none; stroke: var(--lab-ink); stroke-width: 1.5; }
+.chart .tick { fill: var(--lab-muted); font: 9px var(--lab-font-sans); }
+.chart .tick.end { text-anchor: end; }
+.chart .tick.middle { text-anchor: middle; }
+.sensitivities { margin-top: 10px; }
+@container conversation (max-width: 360px) { .prospect-panel { padding-inline: 12px; } .prospect-row { grid-template-columns: minmax(0, 1fr); } .prospect-row ::deep .lab-button { justify-self: start; } }
