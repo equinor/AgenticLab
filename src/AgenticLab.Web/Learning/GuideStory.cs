@@ -44,10 +44,6 @@ internal sealed record GuideHub(int RevealAt, string? Heading, GuideItem Center,
 internal sealed record GuideTable(int RevealAt, string? Heading, IReadOnlyList<string> Header, IReadOnlyList<GuideRow> Rows)
     : GuideBlock(RevealAt, Heading);
 
-/// <summary>Nested rings, innermost first: each ring wraps the ones before it.</summary>
-internal sealed record GuideRings(int RevealAt, string? Heading, IReadOnlyList<GuideItem> Rings)
-    : GuideBlock(RevealAt, Heading);
-
 /// <summary>Stacked bars drawn to one scale, with an optional size limit marked on every bar.</summary>
 internal sealed record GuideBars(int RevealAt, string? Heading, IReadOnlyList<GuideBar> Bars, int? Limit = null, string? LimitLabel = null)
     : GuideBlock(RevealAt, Heading);
@@ -76,7 +72,6 @@ internal sealed record GuideStory(string StageId, string Label, IReadOnlyList<Gu
         GuideCards cards => cards.Items.SelectMany(ItemIndexes).Prepend(block.RevealAt),
         GuideHub hub => hub.Items.Prepend(hub.Center).SelectMany(ItemIndexes).Prepend(block.RevealAt),
         GuideTable table => table.Rows.Select(row => row.RevealAt).Prepend(block.RevealAt),
-        GuideRings rings => rings.Rings.SelectMany(ItemIndexes).Prepend(block.RevealAt),
         GuideBars bars => bars.Bars.Select(bar => bar.RevealAt).Prepend(block.RevealAt),
         GuidePath path => path.Items.SelectMany(ItemIndexes).Prepend(block.RevealAt),
         GuideCycle cycle => cycle.Items.SelectMany(ItemIndexes).Prepend(block.RevealAt),
@@ -88,7 +83,6 @@ internal sealed record GuideStory(string StageId, string Label, IReadOnlyList<Gu
     {
         GuideCards cards => cards.Items.SelectMany(LessonIds),
         GuideHub hub => hub.Items.Prepend(hub.Center).SelectMany(LessonIds),
-        GuideRings rings => rings.Rings.SelectMany(LessonIds),
         GuidePath path => path.Items.SelectMany(LessonIds),
         GuideCycle cycle => cycle.Items.SelectMany(LessonIds),
         GuideNote note => note.Lessons ?? [],

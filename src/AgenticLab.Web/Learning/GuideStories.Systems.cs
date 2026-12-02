@@ -21,8 +21,7 @@ internal static partial class GuideStories
                     Lessons: ["mcp-servers"], LessonsRevealAt: 2),
                 new("Other agents", "A task in, a result out.", 3, GuideTone.Model, Label: "Sub-agents, A2A",
                     Code: "DelegateToAgent(agentName, question)", Lessons: ["delegation"], LessonsRevealAt: 3),
-                new("The person", "A question or an approval.", 4, GuideTone.User, Code: "AskQuestion(\"Which file?\")",
-                    Lessons: ["checks-and-limits"], LessonsRevealAt: 4),
+                new("The person", "A question or an approval.", 4, GuideTone.User, Code: "AskQuestion(\"Which file?\")"),
                 new("Somewhere, as someone", "A place, an identity, permissions.", 5,
                     Lessons: ["where-to-run"], LessonsRevealAt: 5),
             ]),
@@ -226,106 +225,6 @@ internal static partial class GuideStories
             new(["A bundle for sharing", "Plugins"], 3),
         ]),
         new GuideNote(3, "Other products use other names for the same levers. Their documentation says which name means which lever."),
-    ]);
-
-    internal static GuideStory EngineeringLayers { get; } = new("engineering-layers", "Prompt, context, harness, loop, graph",
-    [
-        new("Prompt", "The words of one instruction or message."),
-        new("Context", "Everything the model sees in one request, and where it comes from."),
-        new("Harness", "The software around the model: tools, checks, memory and customization."),
-        new("Loop", "Repeating the agent's work, beyond one turn, until a check passes."),
-        new("Graph", "Several steps or agents on a route, and who decides the path."),
-        new("From symptom to layer", "Each layer wraps the ones inside it. Find the layer that fails before changing anything."),
-    ],
-    [
-        new GuideRings(0, null,
-        [
-            new("Prompt engineering", "The words of one instruction.", 0, GuideTone.User, Lessons: ["prompts"]),
-            new("Context engineering", "Everything the model sees.", 1, GuideTone.Accent, Lessons: ["inside-the-harness"], LessonsRevealAt: 1),
-            new("Harness engineering", "Tools, checks, memory, customization.", 2, GuideTone.Harness, Lessons: ["customizing"], LessonsRevealAt: 2),
-            new("Loop engineering", "Repeat until a check passes.", 3, GuideTone.Model, Lessons: ["long-running-work"], LessonsRevealAt: 3),
-            new("Graph engineering", "Steps and agents on a route.", 4, GuideTone.Tool, Lessons: ["several-agents"], LessonsRevealAt: 4),
-        ]),
-        new GuideTable(5, "From symptom to layer", ["Symptom", "Layer"],
-        [
-            new(["It ignores a preference you stated", "Prompt"], 5),
-            new(["It does not know something it needs", "Context"], 5),
-            new(["It cannot do the task, repeats finished work, or you cannot see what it did", "Harness"], 5),
-            new(["It stops early, never stops, or says it is done when it is not", "Loop"], 5),
-            new(["One agent holds a long process and you cannot tell where it failed", "Graph"], 5),
-        ]),
-    ]);
-
-    internal static GuideStory LongRunningWork { get; } = new("long-running-work", "Loop engineering: long-running work",
-    [
-        new("Recap: the agent loop", "Inside one turn, the agent goes round until the model answers or a limit stops it."),
-        new("Plan first", "One role investigates and proposes a plan. After a person agrees, the plan and the conversation are handed to a role that can act."),
-        new("Progress outside the context", "A task list or notes file keeps track. The context gets compacted; the file does not."),
-        new("A loop around the agent", "Something starts the agent again, turn after turn, until a check passes or a limit is reached."),
-        new("Who says done", "A test, a rule or a second agent. Not the agent that did the work. Designing this outer loop, its stop condition and its check is loop engineering."),
-    ],
-    [
-        new GuideCards(0, null, [
-            new("The agent loop", "", Tone: GuideTone.Model, Label: "Inside one turn",
-                Code: "context → model → tools → context → … → answer", Lessons: ["agent-loop"]),
-        ], 1),
-        new GuidePath(1, "Plan, then act",
-        [
-            new("Plan", "", 1, GuideTone.Accent, Label: "Read-only role", Code: "investigate\npropose a plan"),
-            new("Agree", "", 1, GuideTone.User, Label: "You", Code: "approve or change\nthe plan"),
-            new("Act", "", 1, GuideTone.Harness, Label: "Role with write tools", Code: "carry out the plan,\nwith the conversation"),
-        ]),
-        new GuideCards(2, null, [
-            new("progress.md", "", Tone: GuideTone.Tool, Label: "Outside the context",
-                Code: "- [x] Read the code\n- [x] Add the due date field\n- [ ] Update the tests\n- [ ] Update the README"),
-        ], 1),
-        new GuideCycle(3, "The loop around the agent",
-        [
-            new("Start the agent", "", 3, GuideTone.Harness, Code: "task + progress file"),
-            new("Agent works", "", 3, GuideTone.Model, Code: "one turn, many rounds"),
-            new("Check", "", 4, GuideTone.Accent, Code: "tests pass?\nreviewer agrees?"),
-            new("Not done yet", "", 3, GuideTone.Warning, Code: "update progress\nstart again"),
-        ], "Stops when the check passes, or when a limit on turns, time or cost is reached."),
-    ]);
-
-    internal static GuideStory SeveralAgents { get; } = new("several-agents", "Graph engineering: several agents",
-    [
-        new("Steps as nodes", "A node can be code, a single model call, a tool or a whole agent."),
-        new("Allowed paths", "Sequence, branch, parallel, join, back to an earlier step, or wait for a person's approval."),
-        new("Who picks the route", "An orchestrating agent decides at run time, or you fix the route in advance. This is the workflow-or-agent choice one level up."),
-        new("When to use which", "Steps unknown: one agent with a real stop condition. Process known: a fixed route. Make one agent work before adding more."),
-        new("Not a knowledge graph", "This graph says what runs in what order, not what is known. Writing down the steps and the allowed paths is graph engineering."),
-    ],
-    [
-        new GuidePath(0, "A route for a report",
-        [
-            new("Research", "", Tone: GuideTone.Model, Label: "Agent", Code: "search, read"),
-            new("Write", "", Tone: GuideTone.Model, Label: "Model call", Code: "draft the report"),
-            new("Review", "", Tone: GuideTone.Accent, Label: "Agent", Code: "check the facts"),
-            new("Approve", "", Tone: GuideTone.User, Label: "You", Code: "yes or no"),
-            new("Publish", "", Tone: GuideTone.Harness, Label: "Code", Code: "post to the wiki"),
-        ], "Review can send the draft back to Write."),
-        new GuideCards(1, "Allowed paths", [
-            new("Sequence", "", Code: "A → B"),
-            new("Branch", "", Code: "A → B or C"),
-            new("Parallel and join", "", Code: "A → B and C → D"),
-            new("Back", "", Code: "Review → Write"),
-            new("Approval", "", Tone: GuideTone.User, Code: "→ you → Publish"),
-        ], 5),
-        new GuideCards(2, "Who picks the route", [
-            new("An orchestrating agent", "Decides at run time which agent or tool comes next.", Tone: GuideTone.Model,
-                Lessons: ["chat-workflow-agent"], LessonsRevealAt: 2),
-            new("You, in advance", "Code fixes the route; agents work inside the steps.", Tone: GuideTone.Harness),
-        ], 2),
-        new GuideTable(3, "When to use which", ["Situation", "Use"],
-        [
-            new(["The steps are not known in advance", "One agent with a real stop condition"], 3),
-            new(["The process is known and repeatable", "A fixed route"], 3),
-            new(["One agent does not work yet", "Neither: fix that agent first"], 3),
-        ]),
-        new GuideCards(4, null, [
-            new("Not a knowledge graph", "A knowledge graph stores facts and their relations. This graph orders work.", Tone: GuideTone.Warning),
-        ], 1),
     ]);
 
     internal static GuideStory RunAndImprove { get; } = new("run-and-improve", "Run and improve",

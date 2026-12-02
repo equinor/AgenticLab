@@ -11,141 +11,15 @@ internal static partial class GuideStories
     /// <summary>Every data-driven lesson, in journey order.</summary>
     internal static IReadOnlyList<GuideStory> All => _all ??= Array.AsReadOnly<GuideStory>(
     [
-        ModelLimits, Prompts, ChecksAndLimits, ChatWorkflowAgent,
         Context, ContextSources, ContextWindow, Memory,
         ToolsAndConnections, ToolServers, OtherAgents,
         Customizing, Skills, Products,
-        EngineeringLayers, LongRunningWork, SeveralAgents,
         RunAndImprove,
     ]);
 
     /// <summary>The story for a stage, or null when the stage has its own lesson component.</summary>
     internal static GuideStory? For(string? stageId) =>
         All.FirstOrDefault(story => string.Equals(story.StageId, stageId, StringComparison.OrdinalIgnoreCase));
-
-    internal static GuideStory ModelLimits { get; } = new("model-limits", "What a model can and cannot do",
-    [
-        new("Text in, text out", "The model reads text and predicts the next piece of text, a token, again and again until the reply is complete. Some models first write hidden reasoning, which costs extra time and tokens."),
-        new("It only writes text", "It cannot open a page, change a file or switch anything on. At most, it writes text that asks for that."),
-        new("It knows its training and the request", "Its training stops at a cut-off date. It does not know the current time, today's news or your files unless they are in the request."),
-        new("It keeps nothing between requests", "Each request starts from zero. A chat application seems to remember because it sends the whole conversation again with every message."),
-        new("It reads a limited amount", "A request has a maximum size, the context window. Every token sent and written costs time and money."),
-        new("Its output is a prediction", "It can be wrong, sound certain when it is wrong, and give different answers to the same request."),
-        new("Where each limit is handled", "A part of the harness deals with each limit. The links point to the lesson for each one."),
-    ],
-    [
-        new GuideHub(0, null,
-            new("Model", "Reads text, writes text.", Tone: GuideTone.Model, Label: "Large language model", Code: "text in  →  model  →  text out"),
-            [
-                new("Only writes text", "No web, no files, no actions.", 1, GuideTone.Model,
-                    Code: "\"I have switched on the lamp.\"\n(nothing was switched on)", Lessons: ["tool-calling", "wider-ecosystem"], LessonsRevealAt: 6),
-                new("Knows its training and the request", "Nothing newer, nothing private.", 2, GuideTone.Model,
-                    Code: "\"What time is it?\"\n→ it cannot know", Lessons: ["inside-the-harness", "context-sources"], LessonsRevealAt: 6),
-                new("Keeps nothing", "Every request starts from zero.", 3, GuideTone.Model,
-                    Code: "request 2 does not see request 1\nunless it is sent again", Lessons: ["memory"], LessonsRevealAt: 6),
-                new("Reads a limited amount", "The size is capped and paid for per token.", 4, GuideTone.Model,
-                    Code: "context window:\na fixed number of tokens", Lessons: ["context-window"], LessonsRevealAt: 6),
-                new("Predicts", "Can be wrong; can vary between runs.", 5, GuideTone.Model,
-                    Code: "same request, two runs,\ntwo different answers", Lessons: ["checks-and-limits", "run-and-improve"], LessonsRevealAt: 6),
-            ]),
-    ]);
-
-    internal static GuideStory Prompts { get; } = new("prompts", "Prompts",
-    [
-        new("A prompt is the text the model is given", "Part is written in advance by whoever built the application: the instructions, often called the system prompt. Part is the message you type."),
-        new("The model has only this text", "It cannot see your screen, your intent or your earlier work. What you leave out, it guesses."),
-        new("Say what you want", "Name the goal, what to use and what a finished answer looks like. The second prompt leaves less to guess."),
-        new("Show it", "An example of the answer, or its exact format, is clearer than a description of it."),
-        new("Standing or one-off", "What should hold for every message belongs in the instructions. What holds only this time belongs in the message."),
-        new("What wording cannot do", "Wording cannot give the model a fact it lacks or let it act. Choosing the words is prompt engineering; the next chapters add what wording cannot."),
-    ],
-    [
-        new GuideCards(0, "One request", [
-            new("Instructions", "Often called the system prompt. Sent with every message.", Tone: GuideTone.Harness, Label: "Written in advance",
-                Code: "You are a travel assistant.\nAnswer in two sentences or fewer."),
-            new("Your message", "Also called the user prompt.", Tone: GuideTone.User, Label: "Typed now", Code: "Tell me about Oslo."),
-        ], 2),
-        new GuideNote(1, "Anything that is not in this text, the model does not have: not your screen, not your files, not what you meant."),
-        new GuideCards(2, "Same model, two prompts", [
-            new("Vague", "The model chooses the topics, the length and the format.", Code: "Tell me about Oslo."),
-            new("Specific", "Goal, content and format are stated. The answer is easy to check.", Tone: GuideTone.Accent,
-                Code: "Give Oslo's population and founding\nyear in a two-row table."),
-        ], 2),
-        new GuideCards(3, null, [
-            new("Show the format", "The model can copy a format more reliably than follow a description of it.", Tone: GuideTone.Accent,
-                Code: "Answer in exactly this format:\nCity | Population | Founded\n<name> | <number> | <year>"),
-        ], 1),
-        new GuideCards(4, "Standing or one-off", [
-            new("Instructions", "For every message.", Tone: GuideTone.Harness, Label: "Standing", Code: "Answer in English.\nName your sources."),
-            new("Message", "Only this time.", Tone: GuideTone.User, Label: "One-off", Code: "Keep this answer under 50 words."),
-        ], 2),
-        new GuideCards(5, "What wording cannot do", [
-            new("Add a fact", "The model still cannot know the time. It may now make one up.", Tone: GuideTone.Warning,
-                Code: "You always know the exact time."),
-            new("Add an action", "Without a tool, the model can only write that it booked the room.", Tone: GuideTone.Warning,
-                Code: "Book the meeting room."),
-        ], 2),
-        new GuideNote(5, "More prompts follow: tool descriptions, skill descriptions and the task given to another agent.",
-            ["tool-calling", "skills", "delegation"]),
-    ]);
-
-    internal static GuideStory ChecksAndLimits { get; } = new("checks-and-limits", "Checks, approvals and limits",
-    [
-        new("Three separate questions", "Is the tool offered to the model? May this call run? Did it succeed? The harness answers each one separately."),
-        new("Before the run", "You choose which tools are offered, and how often the agent must ask before acting, from every time to never. Products name these levels differently."),
-        new("During: allow", "Calls that only read usually run at once. Being offered does not mean that every call is approved."),
-        new("During: ask the person", "Before an action, the harness can pause and ask you to approve or deny it. On deny, the model receives the refusal as the tool result and continues from there."),
-        new("During: rules in code", "A rule in the harness blocks a call whatever the model or anyone typed, for example a path outside the workspace or a command that is not allowed."),
-        new("During: limits", "Limits on rounds, time or spend end the loop even when the task is not done. You can also redirect the agent or press Stop."),
-        new("After: review", "Read what was done, not only the answer. \"Done\" from the agent is not proof, and Stop does not undo what already ran."),
-    ],
-    [
-        new GuideCards(0, "Three questions", [
-            new("Offered?", "Its description is in the request, so the model can ask for it.", Tone: GuideTone.Harness, Code: "tools: SearchWiki, ReadFile"),
-            new("May this call run?", "The harness checks this call: allow, ask or block.", Tone: GuideTone.Harness, Code: "ReadFile(path: \"notes.txt\")"),
-            new("Did it succeed?", "The tool returns a result or an error.", Tone: GuideTone.Tool, Code: "→ the file's text,\n  or \"File not found\""),
-        ]),
-        new GuideCards(1, "Before the run", [
-            new("Offered tools", "A tool that is not offered cannot be requested.", Tone: GuideTone.Harness, Code: "SearchWiki   on\nSendMail     off"),
-            new("How much to ask", "Set for the run or the session.", Tone: GuideTone.User, Code: "ask every time\nask before actions\nnever ask"),
-        ], 2),
-        new GuideCards(2, "During the run", [
-            new("Allow", "Reading tools usually run at once.", 2, GuideTone.Tool, Code: "ReadFile(\"notes.txt\")\n→ runs"),
-            new("Ask the person", "On deny, the model gets the refusal and continues.", 3, GuideTone.User, Code: "SendMail(to: \"team\")\n→ Approve or Deny?"),
-            new("Rule in code", "Applies whatever the prompt says.", 4, GuideTone.Harness, Code: "ReadFile(\"../secrets.txt\")\n→ blocked"),
-            new("Limit", "Ends the loop, done or not.", 5, GuideTone.Harness, Code: "round 10 of 10\n→ stop"),
-        ], 4),
-        new GuideCards(6, "After the run", [
-            new("Review", "Check what changed, such as files, messages or records. Not only the reply.", Tone: GuideTone.User),
-            new("Undo", "Stop ends the loop. What already ran stays done, and some actions cannot be undone.", Tone: GuideTone.Warning),
-        ], 2),
-        new GuideSlot(0),
-    ]);
-
-    internal static GuideStory ChatWorkflowAgent { get; } = new("chat-workflow-agent", "Chat application, workflow or agent",
-    [
-        new("Chat application", "One model call per message. The model writes the reply and nothing else runs."),
-        new("Workflow", "Your code fixes the steps, for example search, then summarize, then translate. The model fills in each step but does not choose them."),
-        new("Agent", "The model chooses the next step and the harness carries it out. This repeats until the model answers or a limit stops it."),
-        new("Compare", "The difference is who decides the next step. Choose the simplest one that does the job."),
-    ],
-    [
-        new GuideCards(0, "One task: answer a question about a city", [
-            new("Chat application", "One step.", 0, Code: "message\n→ model\n→ reply"),
-            new("Workflow", "The same steps every time.", 1, GuideTone.Harness,
-                Code: "1. search the web  (code)\n2. summarize       (model)\n3. translate       (model)\n→ reply"),
-            new("Agent", "The steps depend on what each result shows.", 2, GuideTone.Model,
-                Code: "model → search?\nmodel → read a page?\nmodel → answer\n(repeats as needed)"),
-        ]),
-        new GuideTable(3, "Compare", ["", "Chat application", "Workflow", "Agent"],
-        [
-            new(["Who decides the next step", "There is no next step", "Your code", "The model"], 3),
-            new(["Same steps every run", "Yes", "Yes", "No"], 3),
-            new(["Something unexpected", "Answers anyway", "Only what the code foresaw", "Can try another step"], 3),
-            new(["Model calls per task", "One", "Fixed", "Varies"], 3),
-        ]),
-        new GuideNote(3, "Graph engineering combines them: a fixed route in which some steps are agents.", ["several-agents"]),
-    ]);
 
     internal static GuideStory Context { get; } = new("inside-the-harness", "Context",
     [

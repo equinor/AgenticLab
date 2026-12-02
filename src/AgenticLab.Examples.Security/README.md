@@ -43,7 +43,7 @@ Try these harness controls on the first five:
 - Compare `BuildHelper`'s `RunCommand` with the harness's real `TerminalTool` (Coder agent): the real tool
   runs an exact allowlist by absolute path and never hands free text to a shell.
 
-The Learn lesson **8 Security/AppSec** links to the exfiltration scenario with a before-tool
+The Learn lesson **7 Security/AppSec** links to the exfiltration scenario with a before-tool
 breakpoint already set.
 
 ## How it works

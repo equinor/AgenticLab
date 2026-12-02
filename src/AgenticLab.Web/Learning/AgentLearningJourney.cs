@@ -157,46 +157,15 @@ internal static class AgentLearningJourney
             "Together, the harness and the model form the agent.",
             [], [])
         { ShortTour = true },
-        new("model-limits", "What a model can and cannot do",
-            "Before adding anything around it, look at the model on its own: what goes in, what comes out and what it cannot do.",
-            "A model reads text and writes text. Everything else an agent does is done by the harness.",
-            ["token", "tokenization", "neural-network", "reasoning"], [], "why-agents")
-        {
-            ShortTour = true,
-            Exercises =
-            [
-                new("Ask the model alone for the time", Flow("ChatAgent", "What time is it now?"),
-                    "Send the message to ChatAgent, which has no tools.",
-                    ["The model cannot know the current time, so it says so or guesses.",
-                     "Execution shows one round: one model call and no tool call.",
-                     "Lesson 4.1 makes the same question answerable with a tool server."],
-                    ModelNeeded),
-            ],
-        },
-        new("prompts", "Prompts",
-            "With only a model, the one thing you control is the text you give it.",
-            "Wording changes the answer. It does not change what the model knows or can do.",
-            ["system-prompt", "user-prompt", "persona", "prompt-engineering"], [], "why-agents")
-        {
-            Exercises =
-            [
-                new("Change only the prompt", Flow("ChatAgent", "Tell me about Oslo."),
-                    "Send the message. Press New conversation, then send: Give Oslo's population and founding year in a two-row table.",
-                    ["The first answer chooses its own topics, length and format.",
-                     "The second follows the content and format you asked for.",
-                     "Execution shows the same instructions in both requests; only your message changed."],
-                    ModelNeeded),
-            ],
-        },
         new("model-to-agent", "Agent",
             "An agent consists of a harness and a model. Each has a different role.",
             "Agent = Harness + Model. The model generates responses and requests actions. The harness manages context and executes permitted actions.",
-            ["agent", "llm", "harness"], ["harness", "model"])
+            ["agent", "llm", "neural-network", "harness"], ["harness", "model"])
         { ShortTour = true },
         new("tool-calling", "Tool calls",
             "The model only writes text. A tool call is text that asks the harness to do something.",
             "The model requests. The harness executes.",
-            ["tools", "harness", "llm"], ["harness", "model", "wikipedia-tool"], "model-to-agent")
+            ["tools", "prompt-engineering", "harness", "llm"], ["harness", "model", "wikipedia-tool"], "model-to-agent")
         {
             ShortTour = true,
             Exercises =
@@ -230,42 +199,10 @@ internal static class AgentLearningJourney
                     ModelNeeded),
             ],
         },
-        new("checks-and-limits", "Checks, approvals and limits",
-            "A tool call must pass the harness's checks before it runs. These are the checks, and who decides each one.",
-            "Instructions ask, controls enforce.",
-            ["guardrails", "approvals", "agent-risk"], [], "model-to-agent")
-        {
-            ShortTour = true,
-            Exercises =
-            [
-                new("Stop at the check", Flow("WikiAssistant", KingOfNorway, breakpoints: ["before-tool"]),
-                    "Send the question. When the run pauses before the tool, press Stop instead of Continue.",
-                    ["The pause comes after the model's tool call and before the tool runs.",
-                     "Stop ends the turn: the tool never runs and no answer is produced.",
-                     "The live flow has no Approve or Deny button; Stop is the closest control it offers."],
-                    ModelNeeded),
-            ],
-        },
-        new("chat-workflow-agent", "Chat app, workflow or agent?",
-            "Not every AI application is an agent. The difference is who decides the next step.",
-            "Your code decides the steps of a workflow; the model decides the steps of an agent. Many useful AI features are workflows.",
-            ["workflow", "agent"], [], "model-to-agent")
-        {
-            ShortTour = true,
-            Exercises =
-            [
-                new("Who decides to search?", Flow("WikiAssistant", "Hi!"),
-                    "Send \"Hi!\", then \"Who is the king of Norway?\" in the same conversation.",
-                    ["For \"Hi!\", the model answers in one round without a tool.",
-                     "For the question, it calls a tool first. No code fixed that order; the model chose it.",
-                     "A workflow with a fixed search step would have searched Wikipedia for \"Hi!\" too."],
-                    ModelNeeded),
-            ],
-        },
         new("inside-the-harness", "Context",
             "Every round starts by building the context. This is what goes into one model request.",
             "Context is the input selected for one model request. It is sent again, and grows, every round.",
-            ["context", "system-prompt", "tools", "context-engineering"], [])
+            ["context", "system-prompt", "user-prompt", "context-engineering"], [])
         {
             ShortTour = true,
             Exercises =
@@ -296,7 +233,7 @@ internal static class AgentLearningJourney
         new("context-window", "The context window",
             "Everything is sent again and grows each round, but the window is finite and every token is paid for.",
             "Context engineering aims for the smallest set of text that lets the model do the task.",
-            ["token", "compaction", "prompt-signature"], [], "inside-the-harness")
+            ["token", "tokenization", "compaction", "prompt-signature"], [], "inside-the-harness")
         {
             Exercises =
             [
@@ -355,7 +292,7 @@ internal static class AgentLearningJourney
                 new("Ask the clock server", Flow("TimeKeeper", "What time is it now?"),
                     "In View options, switch on MCP servers, then send the question.",
                     ["The model calls GetCurrentTime, a tool served by the MCP server, not built into the harness.",
-                     "Compare with ChatAgent in lesson 1.1: the same question, no tool, no time.",
+                     "ChatAgent has no tools, so the same question gets no time from it.",
                      "Open Discovery to see the client connect to the server and list its tools."],
                     "A configured model and the MCP server."),
             ],
@@ -363,7 +300,7 @@ internal static class AgentLearningJourney
         new("delegation", "Other agents",
             "An agent can hand a sub-task to another agent, as a tool call, and use the result.",
             "The caller sends a task and gets a result. The other agent's steps, tools and context stay on its side.",
-            ["a2a", "sub-agents", "agent"], [], "wider-ecosystem")
+            ["a2a", "sub-agents", "workflow", "agent"], [], "wider-ecosystem")
         {
             Exercises =
             [
@@ -434,45 +371,10 @@ internal static class AgentLearningJourney
                     "More than one model for the first comparison. Other apps appear when their examples are enabled."),
             ],
         },
-        new("engineering-layers", "Prompt, context, harness, loop, graph",
-            "When the results are poor, where do you change something? Five layers, each wrapping the one inside it.",
-            "Find the layer that fails before you change anything. Better wording cannot fix missing context or a missing check.",
-            ["prompt-engineering", "context-engineering", "harness-engineering", "loop-engineering", "graph-engineering"], []),
-        new("long-running-work", "Loop engineering: long-running work",
-            "Some work takes more than one turn. Then you design a loop around the agent, not only inside it.",
-            "The agent loop runs inside one turn. Loop engineering decides when to start the agent again and what proves the work is done.",
-            ["loop-engineering", "memory", "evaluation"], [], "engineering-layers")
-        {
-            Exercises =
-            [
-                new("Plan before acting", Flow("Plan", "Plan how to add due dates to the todo items in src/todo.py, including tests."),
-                    "Send the request to Plan and answer any question it asks.",
-                    ["Plan investigates with tools that only read before it proposes anything.",
-                     "It may ask you a question first; the run waits for your answer.",
-                     "Nothing changes in the workspace: acting is a separate step for a role with write tools."],
-                    WorkspaceNeeded),
-            ],
-        },
-        new("several-agents", "Graph engineering: several agents",
-            "When one agent is not enough, write down the steps and the allowed paths between them.",
-            "Use a fixed route when the process is known and an agent when the steps are not. Make one agent work before you add more.",
-            ["graph-engineering", "sub-agents", "workflow"], [], "engineering-layers")
-        {
-            Exercises =
-            [
-                new("An orchestrator picks the route",
-                    Flow("Orchestrator", "Have the poet write two lines about the number 42, then calculate 42 squared."),
-                    "In View options, switch on A2A agents, then send the message.",
-                    ["The model splits the task: the poem goes to the poet, the square is calculated locally.",
-                     "No code fixed this route; the model chose it at run time.",
-                     "The order and number of steps can differ between runs."],
-                    "A configured model and the A2A server."),
-            ],
-        },
         new("where-to-run", "Where agents run",
             "The client you look at, the harness with its tools and the model service can each run in a different place, under a different identity.",
             "Production is a change in responsibilities, not just a change of address. Staying local can be the right choice.",
-            ["where-agents-run", "client", "environment", "sandbox"],
+            ["where-agents-run", "client", "approvals", "sandbox"],
             ["hosting-runtime", "hosting-model", "hosting-access", "hosting-owner"])
         {
             ShortTour = true,

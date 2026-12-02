@@ -12,10 +12,10 @@ where, and what stays out:
 Its aim is the smallest set of text that lets the model do the task. Common moves are to select
 what is relevant, compress older parts, load on demand and isolate sub-tasks.
 
-## One of five layers
+## How it relates to its neighbours
 
 Prompt engineering chooses the words of one instruction. Context engineering chooses everything
-around them. Harness, loop and graph engineering are the layers outside.
+around them. Harness engineering decides what the agent can do and what it may do.
 
 ## In this application (Agentic Lab)
 

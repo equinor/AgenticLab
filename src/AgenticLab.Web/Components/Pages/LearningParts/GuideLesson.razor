@@ -74,9 +74,6 @@
                             </table>
                         </div>
                         break;
-                    case GuideRings rings:
-                        <div class="guide-rings">@Ring(rings.Rings, rings.Rings.Count - 1)</div>
-                        break;
                     case GuideBars bars:
                         @Bars(bars)
                         break;
@@ -156,21 +153,6 @@
             <a class="lesson-chip" href="@AgentLearningJourney.Href(stage.Id)"><span class="chip-number">@AgentLearningJourney.Number(stage.Id)</span> @stage.Title</a>
         }
     </p>;
-
-    private RenderFragment Ring(IReadOnlyList<GuideItem> rings, int index) => @<div class="@ItemClass(rings[index], "guide-ring")" data-tone="@ToneName(rings[index].Tone)">
-        <div class="ring-label">
-            <h4>@rings[index].Title</h4>
-            <p>@rings[index].Text</p>
-            @if (rings[index].Lessons is { Count: > 0 } lessons)
-            {
-                @LessonLinks(lessons, Math.Max(rings[index].RevealAt, rings[index].LessonsRevealAt))
-            }
-        </div>
-        @if (index > 0)
-        {
-            @Ring(rings, index - 1)
-        }
-    </div>;
 
     private RenderFragment Bars(GuideBars bars) => @<div class="guide-bars">
         @{ var scale = BarScale(bars); }

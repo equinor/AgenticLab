@@ -44,9 +44,9 @@ Discovery entry.
 ## Agent guide
 
 The guide explains how agents work before readers learn a particular product. It is presented live
-in talks and workshops, so each lesson also works as a slide. It has **25 lessons in eight
+in talks and workshops, so each lesson also works as a slide. It has **18 lessons in seven
 chapters**, built outward from what a model can and cannot do: one model call, one turn, what the
-model sees, what the agent can reach, how it is customized, larger systems, and where it runs.
+model sees, what the agent can reach, how it is customized, tools and connections, how it is customized, and where it runs.
 Each lesson answers the question the previous one leaves open, and introduces one idea.
 
 Bookmark any lesson with `/learn?stage=<id>`; reload and browser Back/Forward preserve navigation.
@@ -54,20 +54,16 @@ Unknown IDs fall back to the first lesson. The retired `agent-landscape` ID open
 **5.3 Same pattern, different products**, which absorbed it. The hidden `map-to-foundry` definition
 was removed; its ID now falls back like any unknown ID.
 
-A dot in the navigation marks the **short tour**: 13 lessons that can be presented on their own.
+A dot in the navigation marks the **short tour**: 10 lessons that can be presented on their own.
 The lesson eyebrow repeats it (for example "Stage 2.1 · Short tour"). It is a marker, not a mode:
 Previous/Next still visit every lesson.
 
 | Number | Lesson | ID | Focus | Short tour |
 | --- | --- | --- | --- | --- |
 | 1 | Intro | `why-agents` | A chat application, the model behind it, its limits, web search, and the harness. | Yes |
-| 1.1 | What a model can and cannot do | `model-limits` | Text in and out, no actions, training cut-off, no memory, a finite window, predictions; each limit links to the lesson that handles it. | Yes |
-| 1.2 | Prompts | `prompts` | Instructions and message, saying and showing what you want, standing or one-off, what wording cannot do. | |
 | 2 | Agent | `model-to-agent` | Agent = Harness + Model, with each part's responsibilities. | Yes |
 | 2.1 | Tool calls | `tool-calling` | A tool description, an answer from training, a tool call as text, the harness running it, tools that read or act. | Yes |
 | 2.2 | The agent loop | `agent-loop` | Turns and rounds, the eight-step loop, an optional run example, what the rounds are for. | Yes |
-| 2.3 | Checks, approvals and limits | `checks-and-limits` | Offered, allowed, succeeded; before, during and after a run; six outcomes of one file read. | Yes |
-| 2.4 | Chat app, workflow or agent? | `chat-workflow-agent` | Who decides the next step: nobody, your code or the model. | Yes |
 | 3 | Context | `inside-the-harness` | The five parts of one model request, sent again and growing every round. | Yes |
 | 3.1 | Where context comes from | `context-sources` | The product, you, the harness, the model through tools; pushed or pulled; finding the right piece. | |
 | 3.2 | The context window | `context-window` | Growth per round, select, compress, load on demand, isolate, compaction, caching. | |
@@ -79,19 +75,16 @@ Previous/Next still visit every lesson.
 | 5.1 | Skills | `skills` | The cost of always-on text, the folder, three loading levels, the description decides, guidance not permission. | |
 | 5.2 | Anatomy of an agent | `anatomy-of-agent` | A configured agent; moved here unchanged from chapter 2 as the summary of customization. | Yes |
 | 5.3 | Same pattern, different products | `agents-everywhere` | Purposes, the shared parts, four separate choices, one product's names for the levers. | |
-| 6 | Prompt, context, harness, loop, graph | `engineering-layers` | Five nested engineering layers with their home lessons, and a symptom-to-layer table. | |
-| 6.1 | Loop engineering: long-running work | `long-running-work` | Plan first, progress outside the context, a loop around the agent, an independent check. | |
-| 6.2 | Graph engineering: several agents | `several-agents` | Nodes and allowed paths, who picks the route, when to use which, not a knowledge graph. | |
-| 7 | Where agents run | `where-to-run` | Client, harness and model service; what leaves your machine; four operating models; identity; triggers; supervision. | Yes |
-| 7.1 | Run and improve | `run-and-improve` | Run, observe, evaluate, improve; traces and evaluations; cost per task; from experiment to operated service. | |
-| 8 | Security/AppSec | `what-can-go-wrong` | Injected content, exfiltration, poisoned tool descriptions, hidden text in images, dangerous commands. Unchanged apart from its number. | Yes |
+| 6 | Where agents run | `where-to-run` | Client, harness and model service; what leaves your machine; four operating models; identity; triggers; supervision. | Yes |
+| 6.1 | Run and improve | `run-and-improve` | Run, observe, evaluate, improve; traces and evaluations; cost per task; from experiment to operated service. | |
+| 7 | Security/AppSec | `what-can-go-wrong` | Injected content, exfiltration, poisoned tool descriptions, hidden text in images, dangerous commands. Unchanged apart from its number. | Yes |
 
 Main text is product-neutral. Products appear only as labelled, dated illustrations. The guide uses
 **turn** for one user message and everything until the answer or a stop, and **round** for one model
 call and the tool calls it requested. Each harness responsibility has a lesson: context (3),
-instructions (1.2, 5), tools (2.1, 4), memory (3.3) and execution controls (2.3). The five
-engineering terms each have a home lesson: prompt (1.2), context (3), harness (5), loop (6.1) and
-graph (6.2); lesson 6 maps them together.
+instructions (5), tools (2.1, 4) and memory (3.3). Prompt, context and harness engineering are
+concept topics linked from the lessons about the same parts (tool calls, context, and customizing);
+there is no lesson of their own.
 
 ### Try it in live flow
 
@@ -104,29 +97,23 @@ of the task.
 
 | Lesson | Agent | Message or action | What it shows |
 | --- | --- | --- | --- |
-| 1.1 | ChatAgent | "What time is it now?" | The model alone cannot know. |
-| 1.2 | ChatAgent | Two prompts about Oslo | Wording changes the answer. |
 | 2.1 | WikiAssistant | "Who is the king of Norway?", tools off, then on with a before-tool breakpoint | An answer from training versus a tool call that the harness runs. |
 | 2.2 | WikiAssistant | The same question in Manual mode | The rounds of one turn. |
-| 2.3 | WikiAssistant | Stop at the before-tool breakpoint | The tool never runs. |
-| 2.4 | WikiAssistant | "Hi!", then the king question | The model decides whether to search. |
 | 3 | WikiAssistant | The king question with the harness expanded | Round 2 resends round 1 plus the tool call and result. |
 | 3.1 | Ask | The workspace reply rule, instruction on and off | The same fact pushed by the harness or pulled by the model. |
 | 3.2 | WikiAssistant | Oslo and Bergen, then a follow-up, with Prompt signature | The request grows. |
 | 3.3 | ChatAgent | "My name is Ada.", then a new conversation | History is resent; a new conversation starts empty. |
 | 4 | WikiAssistant, TimeKeeper, Orchestrator, Ask; Plan | Compare tools; a plan request | What each agent can reach; the person as a step. |
-| 4.1 | TimeKeeper | "What time is it now?" | The question from 1.1 answered by an MCP tool. |
+| 4.1 | TimeKeeper | "What time is it now?" | A question the model alone cannot answer, answered by an MCP tool. |
 | 4.2 | Orchestrator | Research question plus a calculation | Delegation over A2A. |
 | 5 | Ask; Ask and Plan | Instruction on and off; one request to both roles | Text guides; roles differ in instructions and tools. |
 | 5.1 | Codex (local workspace agent) | "Use the review-code skill to review src/todo.py." | Description first, body through `ReadSkill`. |
 | 5.3 | WikiAssistant | Change Model, Agent or App one at a time | Four separate choices. |
-| 6.1 | Plan | A plan for due dates | Plan before acting. |
-| 6.2 | Orchestrator | Poem plus a calculation | The model picks the route. |
-| 7 | ChatAgent and Ask | Environment & risk | Where each agent reaches. |
-| 7.1 | WikiAssistant | Read a trace; two models | Execution as a trace; comparing models. |
+| 6 | ChatAgent and Ask | Environment & risk | Where each agent reaches. |
+| 6.1 | WikiAssistant | Read a trace; two models | Execution as a trace; comparing models. |
 
 Exercises that need a workspace say so; the shared read-only instance uses the sample workspace,
-which offers no agent that loads skills. Intro, Agent, Anatomy and lesson 6 have no exercise.
+which offers no agent that loads skills. Intro, Agent and Anatomy have no exercise.
 Security keeps its single **Show in live flow** link to the Security Lab.
 
 ### Navigation and reveals
@@ -138,7 +125,7 @@ selections such as a chosen purpose or outcome.
 
 **Left/Right arrow keys** combine reveal and lesson navigation. Right advances one reveal; after the
 last reveal it opens the next lesson at its first reveal. Left goes back one reveal; from the first
-reveal it opens the previous lesson at its final reveal. Both directions visit all 25 lessons,
+reveal it opens the previous lesson at its final reveal. Both directions visit all 18 lessons,
 including subtopics. Agent and Security have no reveal controls and take one key press to leave.
 The journey does not wrap. Lesson URLs change only when crossing a lesson boundary; reveal progress
 is not saved in the URL.
@@ -162,15 +149,13 @@ with web search; and finally a **Harness** inside the application that contains 
 user and LLM outside. Its takeaway reads: **Together, the harness and the model form the agent.**
 These are simplified illustrations, not live integrations or a particular search provider.
 
-**Data-driven lessons.** Eighteen lessons are drawn by one component from stories in
+**Data-driven lessons.** Eleven lessons are drawn by one component from stories in
 [GuideStories](../src/AgenticLab.Web/Learning/GuideStories.cs). Each reveal shows a title and one or
 two sentences and adds to a figure made of a few block kinds: cards, a hub with items around a
-centre, tables whose rows appear one by one, nested rings, stacked size bars, paths, a four-step
+centre, tables whose rows appear one by one, stacked size bars, paths, a four-step
 cycle and short notes. The newest item is outlined. Lesson chips link to the lesson that teaches a
-term; 1.1 adds them in its last reveal to map each model limit to its lesson. Three lessons place
-interactive content in the figure: 2.3 a worked example of one file read with six outcomes
-(succeeds, denied, missing, cancelled, limit, no tool needed), 5.3 a purpose picker (Chat, Coding,
-Office, Custom), and 7.1 a readiness picker (try, share, operate).
+term. Two lessons place interactive content in the figure: 5.3 a purpose picker (Chat, Coding,
+Office, Custom) and 6.1 a readiness picker (try, share, operate).
 
 **Tool calls** has five steps on "Who is the king of Norway?": the harness describes `SearchWiki`;
 the model answers from training; the model returns `SearchWiki(query: "King of Norway")` as text;
@@ -189,9 +174,6 @@ request again plus the new tool call and result.
 **Same pattern, different products** keeps the purpose picker and shared parts, adds four separate
 choices (model, harness, role, where it runs) and one product's names for the levers, checked on
 1 December 2026 against the VS Code documentation. Other products' names are not listed.
-
-**Prompt, context, harness, loop, graph** draws five nested rings, innermost first, each linking to
-its home lesson, followed by a table from symptom to layer.
 
 **Where agents run** has six reveals: three parts in three places, what leaves your machine, four
 operating models (with a collapsed list of vendors and stacks), as whom, started by what (the
@@ -265,8 +247,8 @@ lessons keep their own components: Intro (inline in `Learn.razor`), Agent and An
 ([ToolCallingLesson](../src/AgenticLab.Web/Components/Pages/LearningParts/ToolCallingLesson.razor) with
 [ToolCallingStory](../src/AgenticLab.Web/Learning/ToolCallingStory.cs)), the agent loop
 ([AgentTurnLesson](../src/AgenticLab.Web/Components/Pages/LearningParts/AgentTurnLesson.razor) with
-[AgentTurnStory](../src/AgenticLab.Web/Learning/AgentTurnStory.cs), which also holds the file-read
-outcomes), Where agents run
+[AgentTurnStory](../src/AgenticLab.Web/Learning/AgentTurnStory.cs), whose file-read outcomes are a
+test fixture only), Where agents run
 ([HostingLesson](../src/AgenticLab.Web/Components/Pages/LearningParts/HostingLesson.razor) with
 [HostingStory](../src/AgenticLab.Web/Learning/HostingStory.cs)) and Security (inline). Keep
 source-review dates aligned with the curated hosting list when rechecking it.

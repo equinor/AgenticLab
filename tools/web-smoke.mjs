@@ -768,7 +768,7 @@ async function checkLearning(page, width) {
     await checkToolCalling(page, width);
     await checkAgentLoop(page, width);
     await checkGuideLessons(page, width);
-    const stages = ["model-to-agent", "tool-calling", "anatomy-of-agent", "where-to-run", "agent-loop", "wider-ecosystem", "checks-and-limits", "agents-everywhere"];
+    const stages = ["model-to-agent", "tool-calling", "anatomy-of-agent", "where-to-run", "agent-loop", "wider-ecosystem", "inside-the-harness", "agents-everywhere"];
     for (const stage of stages) {
         await page.goto(new URL(`/learn?stage=${stage}`, baseUrl).href, { waitUntil: "networkidle" });
         const complete = page.getByRole("button", { name: "Show complete diagram", exact: true });
@@ -1013,7 +1013,7 @@ async function checkAgentLoop(page, width) {
 }
 
 async function checkGuideLessons(page, width) {
-    for (const [stage, steps] of [["model-limits", 7], ["inside-the-harness", 7], ["customizing", 10], ["engineering-layers", 6], ["run-and-improve", 6]]) {
+    for (const [stage, steps] of [["inside-the-harness", 7], ["wider-ecosystem", 6], ["customizing", 10], ["memory", 7], ["run-and-improve", 6]]) {
         await page.goto(new URL(`/learn?stage=${stage}`, baseUrl).href, { waitUntil: "networkidle" });
         const lesson = page.locator(`.guide-lesson[data-story="${stage}"]`);
         await page.locator(`.guide-lesson[data-story="${stage}"][data-beat="0"]`).waitFor();
@@ -1027,16 +1027,16 @@ async function checkGuideLessons(page, width) {
         assert.ok(await lesson.locator(".guide-block").count() >= blocks);
         assert.equal(await lesson.locator(".unrevealed").count(), 0, `${stage}: the complete diagram hides nothing`);
         await capture(page, `learn-${stage}-complete-${width}`);
-        if (stage === "model-limits") assert.ok(await lesson.locator(".lesson-chip").count() >= 5, "Each limit links to its lesson");
+        if (stage === "wider-ecosystem") assert.ok(await lesson.locator(".lesson-chip").count() >= 3, "Connections link to the lessons that teach them");
         await lesson.getByRole("button", { name: "Restart", exact: true }).click();
         await page.locator(`.guide-lesson[data-story="${stage}"][data-beat="0"]`).waitFor();
     }
-    await page.goto(new URL("/learn?stage=model-limits", baseUrl).href, { waitUntil: "networkidle" });
+    await page.goto(new URL("/learn?stage=mcp-servers", baseUrl).href, { waitUntil: "networkidle" });
     const exercise = page.locator(".exercise-link").first();
     assert.equal(await exercise.getAttribute("target"), "_blank");
-    assert.match(await exercise.getAttribute("href"), /^\/flow\?host=default&agent=ChatAgent&view=technical&prompt=What%20time%20is%20it%20now%3F$/);
+    assert.match(await exercise.getAttribute("href"), /^\/flow\?host=default&agent=TimeKeeper&view=technical&prompt=What%20time%20is%20it%20now%3F$/);
     assert.equal(await page.locator(".tour-legend").count(), 1);
-    assert.ok(await page.locator(".stage-list .tour-mark").count() >= 13);
+    assert.equal(await page.locator(".stage-list .tour-mark").count(), 10);
 }
 
 async function openFlow(page) {

@@ -52,14 +52,6 @@
 .guide-table tbody th { font-weight: 600; }
 .guide-row.is-new > * { background: var(--lab-accent-soft); }
 
-.guide-rings { max-width: 860px; }
-.guide-card.guide-ring { padding: .65rem .75rem .9rem; border: 2px solid var(--tone); border-radius: var(--lab-radius-lg); background: color-mix(in srgb, var(--tone) 5%, var(--lab-surface)); }
-/* Opacity would also hide the revealed rings nested inside; visibility hides only this ring's own box and label. */
-.guide-card.guide-ring.unrevealed { opacity: 1; }
-.guide-ring .guide-ring { margin-top: .65rem; }
-.ring-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .75rem; }
-.ring-label p { margin: 0; color: var(--lab-muted); font-size: 13px; }
-.ring-label .lesson-links { margin: 0; }
 
 .guide-bars { display: grid; gap: .5rem; max-width: 900px; }
 .guide-bar { display: grid; grid-template-columns: minmax(90px, 170px) minmax(0, 1fr); align-items: center; gap: .75rem; }

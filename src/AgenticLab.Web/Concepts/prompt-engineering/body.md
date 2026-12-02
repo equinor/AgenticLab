@@ -15,11 +15,11 @@ Tool descriptions, skill descriptions and the task handed to another agent are p
 Wording cannot give the model a fact it lacks or let it act. "You always know the exact time" does
 not make the time known; that takes context or a tool.
 
-## One of five layers
+## Before you rewrite the words
 
-Prompt engineering is the innermost of five layers: prompt, context, harness, loop and graph. Each
-layer wraps the one inside it. When results are poor, find the layer that fails before changing the
-words.
+Prompt engineering is the narrowest of three related layers: prompt, context and harness. When
+results are poor, find the layer that fails before changing the words. A missing fact is a context
+problem, and a missing capability or check is a harness problem; better wording fixes neither.
 
 ## In this application (Agentic Lab)
 

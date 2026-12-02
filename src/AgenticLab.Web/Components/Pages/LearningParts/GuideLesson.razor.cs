@@ -56,7 +56,6 @@ public partial class GuideLesson
         GuideCards => "cards",
         GuideHub => "hub",
         GuideTable => "table",
-        GuideRings => "rings",
         GuideBars => "bars",
         GuidePath => "path",
         GuideCycle => "cycle",

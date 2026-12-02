@@ -198,11 +198,7 @@
                 else if (GuideStories.For(_stage.Id) is not null)
                 {
                     <GuideLesson @key="_stage.Id" StageId="@_stage.Id" @ref="_guideLesson">
-                        @if (_stage.Id == "checks-and-limits")
-                        {
-                            <TurnOutcomes />
-                        }
-                        else if (_stage.Id == "agents-everywhere")
+                        @if (_stage.Id == "agents-everywhere")
                         {
                             <PurposePicker />
                         }
