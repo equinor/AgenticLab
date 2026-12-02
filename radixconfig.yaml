@@ -7,7 +7,7 @@ spec:
     # Built and deployed on every push to main.
     - name: dev
       build:
-        from: main
+        from: feature/agent-guide-refresh
     # Never built automatically; promote a dev deployment from the Radix web console.
     - name: prod
   # Stable public address for prod: https://agenticlab.app.radix.equinor.com
