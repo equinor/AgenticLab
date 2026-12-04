@@ -4,7 +4,7 @@ metadata:
   name: agenticlab
 spec:
   environments:
-    # Built and deployed on every push to main.
+    # Built and deployed on every push to main
     - name: dev
       build:
         from: main
