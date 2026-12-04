@@ -4,10 +4,10 @@ metadata:
   name: agenticlab
 spec:
   environments:
-    # Built and deployed on every push to main
+    # Built and deployed on every push to main.
     - name: dev
       build:
-        from: feature/agent-guide-refresh
+        from: main
     # Never built automatically; promote a dev deployment from the Radix web console.
     - name: prod
   # Stable public address for prod: https://agenticlab.app.radix.equinor.com
