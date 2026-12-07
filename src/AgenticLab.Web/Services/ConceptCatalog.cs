@@ -5,7 +5,7 @@ using Markdig;
 
 namespace AgenticLab.Web;
 
-/// <summary>
+/// <summary> 
 /// Loads the in-app learning content shown by the concept drawer. Each concept lives in its own folder
 /// under <c>Concepts/</c> next to the app, combining structured metadata with a markdown body:
 /// <code>
