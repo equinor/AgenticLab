@@ -117,7 +117,7 @@ public sealed class AgentLearningJourneyTests
     public void Stages_PreserveOrderedPermalinks()
     {
         Assert.Equal(
-                ["why-agents", "model-to-agent", "inside-the-harness", "tool-calling", "agent-loop", "anatomy-of-agent", "agents-everywhere", "agent-landscape", "wider-ecosystem", "where-to-run", "run-and-improve", "what-can-go-wrong"],
+                ["why-agents", "model-to-agent", "harness-shapes-context", "inside-the-harness", "tool-calling", "agent-loop", "anatomy-of-agent", "agents-everywhere", "agent-landscape", "wider-ecosystem", "where-to-run", "run-and-improve", "what-can-go-wrong"],
             AgentLearningJourney.Stages.Select(stage => stage.Id).ToArray());
     }
 
@@ -129,7 +129,7 @@ public sealed class AgentLearningJourneyTests
             ["why-agents", "model-to-agent", "agents-everywhere", "where-to-run", "what-can-go-wrong"],
             AgentLearningJourney.RootStages.Select(stage => stage.Id).ToArray());
         Assert.Equal(
-            ["inside-the-harness", "tool-calling", "agent-loop", "anatomy-of-agent"],
+            ["harness-shapes-context", "inside-the-harness", "tool-calling", "agent-loop", "anatomy-of-agent"],
             AgentLearningJourney.Children("model-to-agent").Select(stage => stage.Id).ToArray());
         Assert.Equal(
             ["agent-landscape", "wider-ecosystem"],
@@ -139,10 +139,11 @@ public sealed class AgentLearningJourneyTests
             AgentLearningJourney.Children("where-to-run").Select(stage => stage.Id).ToArray());
         Assert.Empty(AgentLearningJourney.Children("why-agents"));
         Assert.Empty(AgentLearningJourney.Children("what-can-go-wrong"));
-        Assert.Equal(12, AgentLearningJourney.Stages.Count);
+        Assert.Equal(13, AgentLearningJourney.Stages.Count);
         Assert.Equal(AgentLearningJourney.Stages,
             AgentLearningJourney.RootStages.SelectMany(root => new[] { root }.Concat(AgentLearningJourney.Children(root.Id))).ToArray());
-        Assert.Equal("inside-the-harness", AgentLearningJourney.Move("model-to-agent", 1).Id);
+        Assert.Equal("harness-shapes-context", AgentLearningJourney.Move("model-to-agent", 1).Id);
+        Assert.Equal("inside-the-harness", AgentLearningJourney.Move("harness-shapes-context", 1).Id);
         Assert.Equal("agents-everywhere", AgentLearningJourney.Move("anatomy-of-agent", 1).Id);
         Assert.Equal("anatomy-of-agent", AgentLearningJourney.Move("agents-everywhere", -1).Id);
     }
@@ -151,17 +152,18 @@ public sealed class AgentLearningJourneyTests
     [Theory]
     [InlineData("why-agents", "1")]
     [InlineData("model-to-agent", "2")]
-    [InlineData("inside-the-harness", "2.1")]
-    [InlineData("tool-calling", "2.2")]
-    [InlineData("agent-loop", "2.3")]
-    [InlineData("anatomy-of-agent", "2.4")]
+    [InlineData("harness-shapes-context", "2.1")]
+    [InlineData("inside-the-harness", "2.2")]
+    [InlineData("tool-calling", "2.3")]
+    [InlineData("agent-loop", "2.4")]
+    [InlineData("anatomy-of-agent", "2.5")]
     [InlineData("agents-everywhere", "3")]
     [InlineData("agent-landscape", "3.1")]
     [InlineData("wider-ecosystem", "3.2")]
     [InlineData("where-to-run", "4")]
     [InlineData("run-and-improve", "4.1")]
     [InlineData("what-can-go-wrong", "5")]
-    [InlineData("AGENT-LOOP", "2.3")]
+    [InlineData("AGENT-LOOP", "2.4")]
     [InlineData("map-to-foundry", "1")]
     [InlineData(null, "1")]
     public void Hierarchy_NumbersRootsAndSubtopics(string? stageId, string expected)

@@ -43,9 +43,9 @@ Discovery entry.
 
 ## Agent guide
 
-The guide opens at **Intro** and follows five root topics, with seven subtopics grouped under
+The guide opens at **Intro** and follows five root topics, with eight subtopics grouped under
 **Agent**, **One foundation, many systems** and **Where agents run**.
-The guide has twelve lessons; existing lesson IDs remain unchanged. Bookmark any stage with
+The guide has thirteen lessons; existing lesson IDs remain unchanged. Bookmark any stage with
 `/learn?stage=<id>`; reload and browser Back/Forward preserve navigation. Hidden or unknown IDs
 fall back to the first stage. The product-specific `map-to-foundry` definition is hidden.
 
@@ -53,10 +53,11 @@ fall back to the first stage. The product-specific `map-to-foundry` definition i
 | --- | --- | --- | --- |
 | 1 | Intro | `why-agents` | The user and chat application, then the LLM, ChatGPT with web search, and the harness + model. |
 | 2 | Agent | `model-to-agent` | Agent = Harness + Model, with each part's responsibilities. |
-| 2.1 | Context management | `inside-the-harness` | Instructions, task, conversation history, tool results and tool descriptions selected for a model request. |
-| 2.2 | Model response | `tool-calling` | Answer text, tool-call requests and how the harness handles them; links to Live flow. |
-| 2.3 | The agent loop | `agent-loop` | The generic cycle, its result return path and the response-or-stop exit, without a task example. |
-| 2.4 | Anatomy of an agent | `anatomy-of-agent` | Distinguish text supplied to the model from tool configuration and executable controls; existing configurations are unchanged. |
+| 2.1 | Harness shapes the context | `harness-shapes-context` | The model sees only the context the harness assembles; selecting and shaping it steers what the model can know, do and answer. Text only. |
+| 2.2 | Context management | `inside-the-harness` | Instructions, task, conversation history, tool results and tool descriptions selected for a model request. |
+| 2.3 | Model response | `tool-calling` | Answer text, tool-call requests and how the harness handles them; links to Live flow. |
+| 2.4 | The agent loop | `agent-loop` | The generic cycle, its result return path and the response-or-stop exit, without a task example. |
+| 2.5 | Anatomy of an agent | `anatomy-of-agent` | Distinguish text supplied to the model from tool configuration and executable controls; existing configurations are unchanged. |
 | 3 | One foundation, many systems | `agents-everywhere` | Compare purposes, local/cloud settings and user/schedule/event triggers. |
 | 3.1 | Different purposes, same pattern | `agent-landscape` | Chat, coding, office and custom purposes share one foundation. |
 | 3.2 | Connecting tools and agents | `wider-ecosystem` | MCP tool calls versus A2A delegation. |
@@ -102,7 +103,7 @@ sequence. The guide does not make model or search calls.
 **Left/Right arrow keys** combine reveal and lesson navigation. Right advances one reveal;
 after the last reveal it opens the next lesson at its first reveal. Left goes back one reveal;
 from the first reveal it opens the previous lesson at its final reveal. Both directions visit
-all eleven lessons, including subtopics: Agent advances directly to the first reveal of `2.1`, not to `3`.
+all thirteen lessons, including subtopics: Agent advances directly to `2.1`, not to `3`.
 Lessons without reveal controls take one key press to leave. The journey does not wrap at either
 end. Backward entry shows the loop's final explanation, not **Show all steps**. Lesson URLs change
 only when crossing a lesson boundary; reveal progress is not saved in the URL.
@@ -112,17 +113,24 @@ selectors and other controls with their own arrow-key behavior keep their native
 modified arrows such as Alt+Left/Right for browser history. Held-key repeats do not advance the
 guide. Stage changes focus the lesson heading; hiding a focused reveal restores that focus.
 
-The navigation nests **Context management**, **Model response**, **The agent loop** and **Anatomy of an agent** beneath
-**Agent**, with matching `2.1`-`2.4` lesson labels. **Different purposes, same pattern** and
+The navigation nests **Harness shapes the context**, **Context management**, **Model response**, **The agent loop** and **Anatomy of an agent** beneath
+**Agent**, with matching `2.1`-`2.5` lesson labels. **Different purposes, same pattern** and
 **Connecting tools and agents** sit beneath **One foundation, many systems** as `3.1`-`3.2`;
 **Run and improve** sits beneath **Where agents run** as `4.1`; **Security/AppSec** is the final root topic `5`. Page-level **Previous/Next** still
-visits every lesson in order, including the subtopics; the progress counter counts all twelve lessons.
+visits every lesson in order, including the subtopics; the progress counter counts all thirteen lessons.
 
 **Agent** is a single view of **Agent = Harness + Model**. Two parts describe their responsibilities:
 the harness supplies context, calls the model and executes permitted tool requests; the model
 interprets the supplied input and generates an answer or tool request. The model does not execute
 tools itself. The root does not repeat Intro's conversation diagram or use reveal controls.
 The child lessons expand on context management, model responses and the loop.
+
+**Harness shapes the context** is a text-only bridge between Agent and Context management, without
+a diagram or reveal controls. It states that the model has no access to the conversation, files or
+tools on its own and works only from the context the harness assembles for each request, so changing
+that context changes the response. Its takeaway: **The model only sees what the harness supplies. By
+selecting and shaping that context, the harness steers what the model can know, do and answer.** It
+links the harness, context and LLM concepts.
 
 **Context management** has six cumulative reveals: an overview, **Instructions**, **Tool descriptions**,
 **Task**, **Conversation history** and **Tool results**. Each part has a separate,
