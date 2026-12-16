@@ -1,6 +1,7 @@
 @{
     var history = _history;
     var calls = history.Calls;
+    var maxGap = history.MaxGap;
     var complete = history.Reported == calls.Count;
     var lineLimit = TokenHistory.AxisLimit(_metric == Metric.Tokens ? history.Total : history.Cost.Total, _metric == Metric.Tokens);
     var showLine = complete && calls.Count > 1 && lineLimit > 0;
@@ -66,14 +67,15 @@
             {
                 @Axis(tokenLimit, cumulative: false, dollars: false)
             }
-            <div class="scroll">
-                <div class="plot" style="min-width:@(calls.Count * 24)px; --intervals:@TokenHistory.Intervals">
+            <call-timeline class="scroll">
+                <div class="plot @(maxGap.HasValue ? "has-gaps" : null)" style="min-width:@(calls.Count * 24)px; --intervals:@TokenHistory.Intervals">
                     @for (var i = 0; i < calls.Count; i++)
                     {
                         var call = calls[i];
                         var label = Describe(call, i + 1, complete);
                         var selected = ReferenceEquals(call, selectedCall);
-                        <button type="button" @key="(call.ExchangeId, call.Response.Sequence)" title="@label" aria-label="@label"
+                        <button type="button" @key="(call.ExchangeId, call.Response.Sequence)" aria-label="@label"
+                                aria-describedby="@($"call-info-{i}")"
                                 aria-current="@(selected ? "true" : null)" @onclick="() => Inspect(call)">
                             @if (call.Usage is { } usage)
                             {
@@ -95,6 +97,43 @@
                                 <span class="missing">n/a</span>
                             }
                             <span class="number">@(i + 1)</span>
+                            @if (maxGap is { } peak)
+                            {
+                                <span class="gap-track" aria-hidden="true">
+                                    @if (call.Gap is { } gap)
+                                    {
+                                        <span style="@GapHeight(gap, peak)"></span>
+                                    }
+                                </span>
+                            }
+                            <span class="call-info" id="call-info-@i" role="tooltip" popover="manual">
+                                <strong>Call @(i + 1) · Exchange @call.Exchange · Turn @call.Response.Turn</strong>
+                                <span>@call.Agent · @(call.Model ?? "Model not captured")</span>
+                                @if (call.Response.ModelStartedAt is { } start)
+                                {
+                                    <span>@start.UtcDateTime.ToString("dd MMM HH:mm:ss 'UTC'")</span>
+                                }
+                                @if (call.Usage is { } tokens)
+                                {
+                                    <span class="facts">
+                                        <span>Cached input</span><b>@(tokens.CachedInputTokens?.ToString("N0") ?? "Unknown")</b>
+                                        <span>Uncached input</span><b>@((tokens.InputTokens - tokens.CachedInputTokens)?.ToString("N0") ?? "Unknown")</b>
+                                        <span>Input total</span><b>@tokens.InputTokens.ToString("N0")</b>
+                                        <span>Output</span><b>@tokens.OutputTokens.ToString("N0")</b>
+                                        <span>Est. call cost</span><b>@Usd(call.Cost.Total)</b>
+                                        <span>Est. cumulative</span><b>@(complete ? Usd(call.RunningCost) : "Incomplete")</b>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>Usage unavailable</span>
+                                }
+                                <span class="facts">
+                                    <span>Since previous start</span><b>@(call.Gap is { } elapsed ? Duration(elapsed) : "—")</b>
+                                    <span>Model time</span><b>@(call.Response.ModelDurationMs is { } ms ? Duration(TimeSpan.FromMilliseconds(ms)) : "—")</b>
+                                </span>
+                                <span>Select to open in Execution</span>
+                            </span>
                             @if (showCost && (i == calls.Count - 1 || (i >= 2 && (calls.Count - 1 - i) % 5 == 0)))
                             {
                                 <span class="milestone" aria-hidden="true"
@@ -113,12 +152,16 @@
                         </svg>
                     }
                 </div>
-            </div>
+            </call-timeline>
             @if (showLine)
             {
                 @Axis(lineLimit, cumulative: true, dollars: _metric == Metric.Cost)
             }
         </div>
+        @if (maxGap is { } longest)
+        {
+            <span class="gap-caption">Gap between request starts · log scale · longest @Duration(longest)</span>
+        }
         @if (history.Reported > 0)
         {
             var regular = history.Cost.Input - history.UnknownCost;

@@ -2055,6 +2055,21 @@ public sealed class ExecutionReplayTests
         ExecutionReplayBuilder.Build([new ConversationTurn("x", "hi", "Agent", "done", null, events)], -1)[0];
 
     [Fact]
+    public void Timeline_MeasuresStartToStartAcrossExchangesWithoutBridgingMissingTimes()
+    {
+        var start = DateTimeOffset.UnixEpoch;
+        var history = TokenHistory.Build([
+            BuildLive(Event(1, "llm-response", 1) with { ModelStartedAt = start, ModelDurationMs = 800 }),
+            BuildLive(Event(1, "llm-response", 1) with { ModelStartedAt = start.AddSeconds(4) },
+                Event(2, "llm-response", 2),
+                Event(3, "llm-response", 3) with { ModelStartedAt = start.AddMinutes(30) },
+                Event(4, "llm-response", 4) with { ModelStartedAt = start.AddMinutes(29) })
+        ], new());
+        Assert.Equal(new TimeSpan?[] { null, TimeSpan.FromSeconds(4), null, null, null }, history.Calls.Select(c => c.Gap));
+        Assert.Equal(TimeSpan.FromSeconds(4), history.MaxGap);
+    }
+
+    [Fact]
     public void Timeline_RoundsAxesIndependentlyAndKeepsWholeTokenTicks()
     {
         Assert.Equal(3000m, TokenHistory.AxisLimit(2699, tokens: true));

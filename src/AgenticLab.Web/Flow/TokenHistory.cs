@@ -2,7 +2,8 @@ namespace AgenticLab.Web.Flow;
 
 /// <summary>One captured response and its exact destination in Execution.</summary>
 internal sealed record TokenCall(string ExchangeId, int Exchange, FlowEvent Response, long RunningTotal,
-    string? Model, TokenRates Rates, bool DefaultRates, TokenCost Cost, decimal RunningCost)
+    string? Model, TokenRates Rates, bool DefaultRates, TokenCost Cost, decimal RunningCost,
+    string? Agent, TimeSpan? Gap)
 {
     public ModelCallUsage? Usage => Response.Usage;
 }
@@ -13,6 +14,7 @@ internal sealed record TokenHistory(IReadOnlyList<TokenCall> Calls, long Input, 
 {
     public long Total => Input + Output;
     public long Unclassified => Input - Cached - Uncached;
+    public TimeSpan? MaxGap => Calls.Max(call => call.Gap);
 
     internal const int Intervals = 5;
 
@@ -91,7 +93,9 @@ internal sealed record TokenHistory(IReadOnlyList<TokenCall> Calls, long Input, 
                     }
                 }
 
-                calls.Add(new(exchange.Id, exchange.Number, stage, input + output, id, rates, configured is null, cost, totalCost.Total));
+                var gap = stage.ModelStartedAt - calls.LastOrDefault()?.Response.ModelStartedAt;
+                calls.Add(new(exchange.Id, exchange.Number, stage, input + output, id, rates, configured is null,
+                    cost, totalCost.Total, exchange.Agent, gap >= TimeSpan.Zero ? gap : null));
             }
         }
 

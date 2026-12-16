@@ -207,6 +207,11 @@ Prompt signature has three views:
   values. Missing usage leaves a selectable `n/a` slot and suppresses the line;
   totals count only reported calls. Selecting a column highlights it and opens Execution at that
   response without hiding later columns or changing the totals. **Follow live** clears the pin.
+  Hover or focus a column for the agent, model, UTC start, token split, estimated call and cumulative
+  costs, time since the previous start and active model time. Escape dismisses the card.
+  The aligned lower strip compares start-to-start gaps on a `log(1 + seconds)` scale relative to the
+  longest retained gap. This includes tool execution, stepping and time between messages. The first
+  call, missing and backwards timestamps have no bar. Gaps do not prove a cache expiry.
 - **Comparison** compares the last captured request of adjacent conversation exchanges, not adjacent
   model round-trips. **Match** measures their identical prefix, not actual provider cache usage.
 - **Delta** shows reused versus added character counts per exchange. This size-based growth split

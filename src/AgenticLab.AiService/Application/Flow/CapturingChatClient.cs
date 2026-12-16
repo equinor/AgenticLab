@@ -41,6 +41,7 @@ public sealed class CapturingChatClient(IChatClient inner) : DelegatingChatClien
             await execution.WaitAsync("before-model", null, cancellationToken);
         }
 
+        if (turn is not null) turn.StartedAt = DateTimeOffset.UtcNow;
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         await foreach (var update in base.GetStreamingResponseAsync(messages, options, cancellationToken))
         {

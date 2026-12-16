@@ -37,6 +37,18 @@ public partial class TokenTimeline
     private static string Height(long count, decimal limit) =>
         FormattableString.Invariant($"height:{100m * count / Math.Max(1, limit):0.####}%");
 
+    private static string GapHeight(TimeSpan gap, TimeSpan peak) =>
+        peak == TimeSpan.Zero ? "height:0" :
+            FormattableString.Invariant($"height:{100 * Math.Log(1 + gap.TotalSeconds) / Math.Log(1 + peak.TotalSeconds):0.####}%");
+
+    private static string Duration(TimeSpan time) => time.TotalSeconds switch
+    {
+        < 1 => $"{time.TotalMilliseconds:0} ms",
+        < 60 => $"{time.TotalSeconds:0.##} s",
+        < 3600 => $"{time.Minutes} min {time.Seconds} s",
+        _ => $"{(int)time.TotalHours} h {time.Minutes} min"
+    };
+
     private static string Usd(decimal value) => FormattableString.Invariant($"${value:0.00########}");
 
     private static string CostLabel(decimal value) => value switch

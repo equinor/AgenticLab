@@ -196,6 +196,72 @@ strong {
     cursor: pointer;
 }
 
+.plot.has-gaps {
+    margin-bottom: 5rem;
+}
+
+.gap-track {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 4.75rem;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    padding: 1.75rem 2px 0;
+    background: linear-gradient(transparent 1.75rem, var(--lab-surface-muted) 1.75rem);
+}
+
+.gap-track > span {
+    background: var(--lab-muted);
+    width: min(100%, 5rem);
+}
+
+button:is(:hover, :focus-visible, [aria-current]) .gap-track > span {
+    background: var(--lab-accent);
+}
+
+.gap-caption {
+    text-align: center;
+    font-size: var(--lab-text-xs);
+}
+
+.call-info {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: .7rem;
+    width: min(18rem, 95vw);
+    border: 1px solid var(--lab-border-strong);
+    border-radius: 6px;
+    color: var(--lab-muted);
+    background: var(--lab-surface);
+    box-shadow: 0 4px 18px rgb(0 0 0 / 16%);
+    font-size: var(--lab-text-sm);
+    line-height: 1.35;
+    text-align: left;
+    pointer-events: none;
+}
+
+.call-info:popover-open {
+    display: grid;
+    gap: .25rem;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .15rem .6rem;
+    border-top: 1px solid var(--lab-border);
+    padding-top: .3rem;
+}
+
+.facts b {
+    text-align: right;
+    color: var(--lab-ink);
+}
+
 .plot button:is(:hover, :focus-visible, [aria-current]) {
     background: var(--lab-accent-soft);
     outline: var(--lab-focus-ring);

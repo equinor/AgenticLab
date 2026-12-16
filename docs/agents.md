@@ -319,7 +319,8 @@ labels. Token counts cover the local agent; A2A specialists report their own cal
 Durations include tool execution and any stepping pauses. Model duration (`modelDurationMs` in the run
 summary) counts only the time spent waiting for the local model, excluding tools, breakpoints and
 manual stepping, so it stays comparable in any mode. Each captured `llm-request` records the `model`
-it was routed to, and each `llm-response` detail ends with that round-trip's model time. An
+it was routed to, and each `llm-response` detail ends with that round-trip's model time.
+`modelStartedAt` and `modelDurationMs` provide its UTC start and active duration for the timeline. An
 `llm-response` also carries that round-trip's own `usage` (`inputTokens`, `outputTokens`); the run
 summary is the sum over all round-trips. Prompt signature's Timeline plots individual calls.
 Comparison and Delta show the sum for a delivered exchange

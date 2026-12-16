@@ -56,6 +56,10 @@ written** shows what we can infer instead of assuming a write. **Start** is unca
 the first retained call. **Growth** estimates how much new context could explain. **Other**
 is what remains, not proof that a cache entry expired.
 
+Hover or focus a column to compare its token counts, estimated cost and model time. The smaller
+bars show time between request starts, including pauses between messages. A long gap does not
+necessarily mean the model was slow or that the cache expired.
+
 Select a column to see its rates and open its response in **Execution**. Step back to see what
 the harness sent. All columns stay visible. **Follow live** clears the selection.
 
