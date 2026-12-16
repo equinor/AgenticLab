@@ -56,6 +56,9 @@ written** shows what we can infer instead of assuming a write. **Start** is unca
 the first retained call. **Growth** estimates how much new context could explain. **Other**
 is what remains, not proof that a cache entry expired.
 
+Each numbered speech bubble marks a new user prompt. Columns before the next bubble belong
+to the same prompt. For example, a tool result can trigger another model call without a new message.
+
 Hover or focus a column to compare its token counts, estimated cost and model time. The smaller
 bars show time between request starts, including pauses between messages. A long gap does not
 necessarily mean the model was slow or that the cache expired.

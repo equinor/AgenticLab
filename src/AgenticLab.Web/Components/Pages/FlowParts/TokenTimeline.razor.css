@@ -174,10 +174,11 @@ strong {
 }
 
 .plot {
+    --label-height: 3.5rem;
     position: relative;
     display: flex;
     height: var(--plot-height);
-    margin: calc(2px + .5em + var(--label-space, 0px)) 0 1.5rem;
+    margin: calc(2px + .5em + var(--label-space, 0px)) 0 var(--label-height);
     background: linear-gradient(var(--border-soft) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--intervals, 4));
     border-bottom: 1px solid var(--border);
 }
@@ -197,7 +198,50 @@ strong {
 }
 
 .plot.has-gaps {
-    margin-bottom: 5rem;
+    margin-bottom: calc(var(--label-height) + 3.25rem);
+}
+
+.prompt-key {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.prompt-bubble {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.45rem;
+    height: 1.15rem;
+    padding: 0 .15rem;
+    border-radius: 4px;
+    background: var(--lab-info-strong);
+    color: var(--lab-on-accent);
+    font-size: var(--lab-text-xs);
+    font-weight: 600;
+    line-height: 1;
+}
+
+.prompt-bubble::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 25%;
+    border-top: 4px solid var(--lab-info-strong);
+    border-right: 5px solid transparent;
+}
+
+.plot .prompt-bubble {
+    position: absolute;
+    top: calc(100% + 1.65rem);
+    z-index: 1;
+}
+
+.prompt-preview {
+    padding: .3rem .4rem;
+    background: var(--lab-info-soft);
+    color: var(--lab-info-ink);
+    overflow-wrap: anywhere;
 }
 
 .gap-track {
@@ -205,12 +249,12 @@ strong {
     top: 100%;
     left: 0;
     right: 0;
-    height: 4.75rem;
+    height: calc(var(--label-height) + 3rem);
     display: flex;
     align-items: end;
     justify-content: center;
-    padding: 1.75rem 2px 0;
-    background: linear-gradient(transparent 1.75rem, var(--lab-surface-muted) 1.75rem);
+    padding: var(--label-height) 2px 0;
+    background: linear-gradient(transparent var(--label-height), var(--lab-surface-muted) var(--label-height));
 }
 
 .gap-track > span {

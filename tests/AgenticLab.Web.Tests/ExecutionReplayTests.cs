@@ -721,6 +721,8 @@ public sealed class ExecutionReplayTests
         await SendAsync();
         var firstId = Assert.Single(run.Projections.Exchanges).Id;
         var timeline = await RenderAsync();
+        Assert.Contains("1 user prompt", timeline);
+        Assert.Contains("User prompt 1: Test usage", timeline);
         Assert.Contains("Call 2 · Exchange 1 · Turn 2", timeline);
         if (reported)
         {
@@ -756,6 +758,12 @@ public sealed class ExecutionReplayTests
 
         handler.Usage = new ModelCallUsage(91, 9);
         await SendAsync();
+        view.Diagram.SignatureView = SignatureMode.Timeline;
+        var twoPrompts = await RenderAsync();
+        Assert.Contains("2 user prompts", twoPrompts);
+        Assert.Contains("4 model calls", twoPrompts);
+        Assert.Contains("User prompt 2: Test usage", twoPrompts);
+        view.Diagram.SignatureView = SignatureMode.Comparison;
         var live = await RenderAsync();
         Assert.Contains(second, live);
         if (reported) Assert.Contains(sum!, live);

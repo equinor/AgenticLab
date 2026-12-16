@@ -199,6 +199,9 @@ tool catalogue and JSON structure; persona and tool-definition sizes have separa
 Prompt signature has three views:
 
 - **Timeline** (default) shows one stacked column per retained model response.
+  A numbered speech bubble under the first call of each exchange marks a user prompt. Hover or
+  focus it for a short message preview. Follow-up calls have no bubble. Numbers match Execution,
+  even after older exchanges expire. The prompt count covers retained exchanges with a response.
   Output sits above cached and uncached input (striped input when cache usage is unknown).
   The right axis shows cumulative estimated USD or, optionally, cumulative tokens, counting repeated
   context on every call. Both axes round up independently to five evenly spaced intervals.
