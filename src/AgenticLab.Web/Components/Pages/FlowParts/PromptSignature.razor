@@ -1,8 +1,3 @@
-@* The "prompt signature" panel (Prompt signature toggle): the most recent LLM request broken
-   down by message category as a stacked bar, compared against the previous request, with a prefix-
-   stability "match" score. Mirrors the harness anatomy's contributor framing — it shows what the model
-   actually received this round-trip and how much of it was reused from the last one. *@
-
 <div class="prompt-signature @(Run.Replay.Replaying ? "replay" : null) @(Sig.HasTokens ? "has-tokens" : null) @(Sig.HasCachedTokens ? "has-cached" : null)">
     <div class="sig-head">
         <span class="sig-title-group">
@@ -10,10 +5,12 @@
             <span class="sig-title">Prompt signature</span>
         </span>
         <div class="sig-mode-toggle" role="group" aria-label="Prompt signature view">
-            <button type="button" class="@(View.Diagram.PromptSignatureDelta ? null : "is-active")"
-                    @onclick="@(() => View.Diagram.PromptSignatureDelta = false)">Comparison</button>
-            <button type="button" class="@(View.Diagram.PromptSignatureDelta ? "is-active" : null)"
-                    @onclick="@(() => View.Diagram.PromptSignatureDelta = true)">Delta</button>
+            @foreach (var mode in Enum.GetValues<SignatureMode>())
+            {
+                var active = View.Diagram.SignatureView == mode;
+                <button type="button" class="@(active ? "is-active" : null)" aria-pressed="@(active ? "true" : "false")"
+                        @onclick="@(() => View.Diagram.SignatureView = mode)">@mode</button>
+            }
         </div>
     </div>
 
@@ -28,11 +25,15 @@
         </div>
     }
 
-    @if (!Sig.HasCurrent)
+    @if (View.Diagram.SignatureView == SignatureMode.Timeline)
+    {
+        <TokenTimeline />
+    }
+    else if (!Sig.HasCurrent)
     {
         <span class="sig-empty">@(Run.Replay.Replaying ? "No request captured at this stage." : "the signature appears once the agent sends its first request…")</span>
     }
-    else if (View.Diagram.PromptSignatureDelta)
+    else if (View.Diagram.SignatureView == SignatureMode.Delta)
     {
         <ul class="sig-legend">
             <li><span class="sig-swatch sig-reused"></span><span class="sig-legend-label">Reused (carried over)</span></li>

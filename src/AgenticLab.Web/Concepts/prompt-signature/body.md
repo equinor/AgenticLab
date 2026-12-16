@@ -35,18 +35,26 @@ unchanged **prefix** of a request can be served from cache, which is cheaper and
 
 Comparing the current request against the previous one — and measuring how much of the prefix
 is byte-identical — gives a **stability / match** score. A high match means the prompt is
-cache-friendly; a low match means something near the front of the prompt changed and broke
-the cache.
+cache-friendly; a low match means less of the text shares a prefix. Neither proves a cache hit or miss.
 
 ## In this application (Agentic Lab)
 
 Turning on **Prompt signature** (a display option) shows a panel under the
-flow diagram. It reads the **real captured requests** the harness sent to the model and draws a
+flow diagram. **Timeline** stacks output above input in one column per model call. The full height
+shows the call's total tokens. A tool result can make the next input much larger. Even if the
+next input stays the same size, sending it again adds to the cumulative token count.
+Cached input is part of input, not an extra charge in tokens. Stripes mean the provider did not
+report a cache split. The counts do not tell us whether the provider wrote to the cache or why.
+
+Select a column to open its response in **Execution**. Step back to see what the harness sent.
+Choose **Follow live** to see the latest calls again.
+
+**Comparison** reads the **real captured requests** the harness sent to the model and draws a
 stacked bar for the **Current** request — one segment per category, sized by its share of
 characters — plus a **Previous** bar once a second request has been sent. A **Match** bar shows
 the share of the current request that is identical to the previous one (its reused prefix). The
-five category colours are fixed (they encode message roles, not the vendor brand), so they stay
-the same as you switch vendors.
+category colours encode message roles, not the vendor brand. **Delta** compares the size of
+successive exchanges in characters.
 
 Next to each bar's character total, the panel shows the **tokens the provider reported**, as
 input and output. For a finished exchange this is the sum of all its model calls, the same total

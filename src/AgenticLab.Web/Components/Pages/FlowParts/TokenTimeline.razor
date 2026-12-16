@@ -1,0 +1,109 @@
+@{
+    var history = TokenHistory.Build(Run.Projections.Exchanges, View.Cursor.ExchangeId, Run.Replay.SelectedStage?.Sequence);
+    var calls = history.Calls;
+    var complete = history.Reported == calls.Count;
+    var showLine = complete && calls.Count > 1 && history.Total > 0;
+}
+
+<div class="timeline">
+    @if (Run.Replay.Replaying)
+    {
+        <div class="position">
+            Through selected stage
+            <button type="button" @onclick="View.Cursor.FollowLive">Follow live</button>
+        </div>
+    }
+    @if (calls.Count == 0)
+    {
+        <span>No model responses yet. Token counts appear after each call.</span>
+    }
+    else
+    {
+        <div class="summary">
+            <strong>@calls.Count model @(calls.Count == 1 ? "call" : "calls")</strong>
+            @if (history.Reported > 0)
+            {
+                <span><strong>@history.Total.ToString("N0")</strong> reported tokens</span>
+                <span>@history.Input.ToString("N0") input</span>
+                <span>@history.Output.ToString("N0") output</span>
+            }
+            @if (!complete)
+            {
+                <span>Usage unavailable for @(calls.Count - history.Reported) of @calls.Count calls</span>
+            }
+        </div>
+        @if (history.Reported > 0)
+        {
+            <div class="legend">
+                @if (calls.Any(c => c.Usage?.CachedInputTokens is not null))
+                {
+                    <span><i class="cached"></i>Cached input @history.Cached.ToString("N0")</span>
+                    <span><i class="fresh"></i>Uncached input @history.Uncached.ToString("N0")</span>
+                }
+                @if (calls.Any(c => c.Usage is { CachedInputTokens: null }))
+                {
+                    <span><i class="unknown"></i>Input (cache not reported) @history.Unclassified.ToString("N0")</span>
+                }
+                <span><i class="output"></i>Output</span>
+                @if (showLine)
+                {
+                    <span><i class="line"></i>Cumulative tokens (right)</span>
+                }
+            </div>
+        }
+        <div class="chart">
+            @if (history.Peak > 0)
+            {
+                <div class="axis"><span>@history.Peak.ToString("N0")</span><span>0</span></div>
+            }
+            <div class="scroll">
+                <div class="plot" style="min-width:@(calls.Count * 32)px">
+                    @for (var i = 0; i < calls.Count; i++)
+                    {
+                        var call = calls[i];
+                        var label = Describe(call, i + 1, complete);
+                        var selected = View.Cursor.ExchangeId == call.ExchangeId && View.Cursor.Sequence == call.Response.Sequence;
+                        <button type="button" @key="(call.ExchangeId, call.Response.Sequence)" title="@label" aria-label="@label"
+                                aria-current="@(selected ? "true" : null)" @onclick="() => Inspect(call)">
+                            @if (call.Usage is { } usage)
+                            {
+                                <span class="token-stack">
+                                    <span class="output" style="@Height(usage.OutputTokens, history.Peak)"></span>
+                                    @if (usage.CachedInputTokens is { } read)
+                                    {
+                                        <span class="fresh" style="@Height(usage.InputTokens - read, history.Peak)"></span>
+                                        <span class="cached" style="@Height(read, history.Peak)"></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="unknown" style="@Height(usage.InputTokens, history.Peak)"></span>
+                                    }
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="missing">n/a</span>
+                            }
+                            <span class="number">@(i + 1)</span>
+                        </button>
+                    }
+                    @if (showLine)
+                    {
+                        <svg viewBox="0 0 @(calls.Count * 2) 100" preserveAspectRatio="none" aria-hidden="true">
+                            <polyline points="@Points(history)" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+                        </svg>
+                    }
+                </div>
+            </div>
+            @if (showLine)
+            {
+                <div class="axis cumulative"><span>@history.Total.ToString("N0")</span><span>0</span></div>
+            }
+        </div>
+        <span>Each call sends the context again. Select a call to inspect its response in Execution.</span>
+        @if (history.Reported > 0)
+        {
+            <strong>@Describe(calls[^1], calls.Count, complete)</strong>
+        }
+    }
+</div>

@@ -30,9 +30,13 @@ internal sealed class ReplayCursor(Action notify)
         set { _showRaw = value; notify(); }
     }
 
+    /// <summary>Move focus into Execution after navigation from outside the dock.</summary>
+    public bool FocusExecution { get; set; }
+
     /// <summary>Pins one captured stage.</summary>
-    public void SelectStage(string exchangeId, int sequence)
+    public void SelectStage(string exchangeId, int sequence, bool focusExecution = false)
     {
+        FocusExecution = focusExecution;
         _exchangeId = exchangeId;
         _sequence = sequence;
         notify();

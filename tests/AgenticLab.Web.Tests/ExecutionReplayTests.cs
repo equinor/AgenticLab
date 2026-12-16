@@ -720,9 +720,28 @@ public sealed class ExecutionReplayTests
         AssertNoTokens(await RenderAsync());
         await SendAsync();
         var firstId = Assert.Single(run.Projections.Exchanges).Id;
-        foreach (var delta in new[] { true, false })
+        var timeline = await RenderAsync();
+        Assert.Contains("Call 2 · Exchange 1 · Turn 2", timeline);
+        if (reported)
         {
-            view.Diagram.PromptSignatureDelta = delta;
+            Assert.Contains($"{(input + output) * 2:N0} cumulative", timeline);
+            var history = TokenHistory.Build(run.Projections.Exchanges, null, null);
+            Assert.Equal(input + output, history.Peak);
+            Assert.Contains(cached is null ? "cache not reported" : $"{cached:N0} cached, {input - cached:N0} uncached", timeline);
+        }
+        else
+        {
+            Assert.Contains("Usage unavailable for 2 of 2 calls", timeline);
+        }
+
+        view.Cursor.SelectStage(firstId, 2);
+        var pinned = await RenderAsync();
+        Assert.Contains("Call 1 · Exchange 1 · Turn 1", pinned);
+        Assert.DoesNotContain("Call 2", pinned);
+        view.Cursor.FollowLive();
+        foreach (var mode in new[] { SignatureMode.Delta, SignatureMode.Comparison })
+        {
+            view.Diagram.SignatureView = mode;
             AssertFirstExchangeSum(await RenderAsync());
         }
 
@@ -1082,14 +1101,14 @@ public sealed class ExecutionReplayTests
         diagram.ExpandHarness = diagram.ShowPromptSignature = diagram.ShowInferenceView = true;
         diagram.ShowEmbeddingsView = diagram.ShowNetworkView = true;
         diagram.SelectToken("context");
-        diagram.PromptSignatureDelta = true;
+        diagram.SignatureView = SignatureMode.Delta;
         var beforeReset = notifications;
         diagram.ApplyPreset(DiagramPreset.Basic);
         Assert.Equal(beforeReset + 1, notifications);
         Assert.Equal(DiagramPreset.Basic, diagram.Preset);
         Assert.False(diagram.ShowTools);
         Assert.Equal("context", diagram.SelectedToken);
-        Assert.True(diagram.PromptSignatureDelta);
+        Assert.Equal(SignatureMode.Delta, diagram.SignatureView);
     }
 
     /// <summary>Opening Discovery is a transient layout change, not a new conversation or replay selection.</summary>

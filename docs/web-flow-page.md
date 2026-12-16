@@ -196,14 +196,20 @@ separately. Its character estimate agrees with **Prompt signature**, which group
 Assistant and Tool result content. The calculation includes captured replies but excludes the static
 tool catalogue and JSON structure; persona and tool-definition sizes have separate anatomy badges.
 
-Prompt signature has two views:
+Prompt signature has three views:
 
+- **Timeline** (default) shows one stacked column per retained model response through the replay cursor.
+  Output sits above cached and uncached input (striped input when cache usage is unknown).
+  The line uses the right axis for cumulative input plus output, counting repeated
+  context on every call. Missing usage leaves a selectable `n/a` slot and suppresses the line;
+  totals count only reported calls. Select a column to open Execution at that response. **Follow live**
+  restores the full retained history. These are token counts, not prices or evidence of cache writes.
 - **Comparison** compares the last captured request of adjacent conversation exchanges, not adjacent
   model round-trips. **Match** measures their identical prefix, not actual provider cache usage.
 - **Delta** shows reused versus added character counts per exchange. This size-based growth split
   is separate from the prefix-match score.
 
-In both views each exchange's character total has provider-reported tokens beneath it, as
+In Comparison and Delta each exchange's character total has provider-reported tokens beneath it, as
 `<input> in · <output> out tokens`; the tooltip gives the exact counts, their sum and what they cover.
 
 - **Delivered exchange**: the sum over all its model calls, marked `· N calls` when there is more than

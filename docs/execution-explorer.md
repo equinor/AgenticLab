@@ -130,7 +130,9 @@ shows its arguments but not a later result. The live run continues recording whi
 Expanded-host **Context** and **Prompt signature** follow the same causal prefix and earlier retained
 exchanges. Their current size totals agree; before the selected exchange's first request, size and
 signature are unavailable. Comparison uses the preceding captured exchange; Delta includes only
-earlier exchanges and the selected prefix. Inference, Embeddings and Neural network stay live.
+earlier exchanges and the selected prefix. Timeline shows retained model responses through that
+stage. Selecting a column opens the dock at that exact exchange and response without running it again.
+Inference, Embeddings and Neural network stay live.
 
 Eviction shows a notice and preserves original exchange numbers. Transcript, Context and signature
 history cover retained exchanges only, although a captured request can contain older history re-sent
