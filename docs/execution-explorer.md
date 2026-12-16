@@ -32,15 +32,20 @@ across conversations until page refresh.
 [![A real run paused before GetWikiPage, with Continue, Next, and Stop controls.](images/02-execution-breakpoint.png)](images/02-execution-breakpoint.png)
 
 **Continue** resumes Auto until the next selected breakpoint. **Next** releases the boundary in
-Manual. **Stop** cancels; it cannot undo completed side effects. Changing breakpoint selections affects
+Manual. **Stop** blocks further model and tool calls even at disabled boundaries; it cannot undo
+completed side effects. Changing breakpoint selections affects
 future boundaries without releasing a current pause. Model breakpoints are per round-trip, not token.
 Tool breakpoints cover local/MCP calls and the local A2A delegation call, not remote agent internals.
 Thrown tool errors follow normal error handling rather than `after-tool`.
 
-Before announcing a pause, the stream sends the data the boundary already holds, unpaced: the
-captured model request at `before-model`, the model response at `after-model`, and each finished
-tool result at `after-tool`. The SDK streams tool results only after every call in a response has
-run, so these results are sent early and are not repeated afterwards.
+Before announcing any pause, the stream sends, unpaced, the captured data not yet shown: the model
+request at `before-model`, the model response at `after-model`, and every tool result already
+returned. The SDK streams tool results only after every call in a response has run, so a result is
+sent at the first pause after its tool returns (its own `after-tool`, or the next call's
+`before-tool`) and is not repeated afterwards. It carries the same text the model then receives; a
+tool that returns nothing reports `Success: Function completed.`. Results are matched by counting
+call ids, which providers may repeat. `tool-call` steps mark the harness dispatching a request, so
+they follow the release of `after-model`.
 
 The toolbar keeps Continue/Pause, Next and Stop in fixed positions. At a breakpoint, release actions
 are disabled while a control request is pending; Stop stays available. Outside breakpoints, Next is

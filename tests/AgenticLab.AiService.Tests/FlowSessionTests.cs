@@ -107,5 +107,7 @@ public sealed class FlowSessionTests
         Assert.False(wait.IsCompleted);
         session.Stop();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => wait);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            session.WaitForBreakpointAsync("before-model", null, CancellationToken.None));
     }
 }

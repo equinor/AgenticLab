@@ -134,7 +134,6 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
 
             var finalText = new StringBuilder();
             var callNames = new Dictionary<string, string>();
-            var emittedResults = new HashSet<string>(StringComparer.Ordinal);
             var emittedTurns = 0;
             var emittedResponses = 0;
 
@@ -207,8 +206,10 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                 execution.Activate();
                 await foreach (var notice in execution.AdvanceAsync(updates, token))
                 {
-                    // Execution is suspended inside this advance: surface the request (before-model) or
-                    // response (after-model) captured so far, so the paused view shows what the boundary holds.
+                    // Execution is suspended inside this advance: surface whatever is captured and not yet
+                    // shown, at any kind of pause, so the paused view shows what the boundary holds. That is
+                    // the request or response of a model round-trip, then every tool result already returned,
+                    // which the SDK streams only after the whole batch.
                     if (notice.Paused)
                     {
                         await foreach (var step in DrainCapturedAsync(paced: false))
@@ -216,13 +217,9 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                             yield return step;
                         }
 
-                        // Tool results already returned (after-tool), which the SDK streams only after the batch.
                         while (execution.TryTakeCompletedTool(out var completedTool))
                         {
-                            if (emittedResults.Add(completedTool.CallId))
-                            {
-                                yield return ToolResultStep(completedTool);
-                            }
+                            yield return ToolResultStep(completedTool);
                         }
                     }
 
@@ -274,7 +271,13 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                                 call.CallId) with { ToolCall = FlowToolCall.Capture(call) };
                             break;
 
-                        case FunctionResultContent result when emittedResults.Add(result.CallId):
+                        case FunctionResultContent result:
+                            // Already shown at a pause; the SDK is only now streaming it.
+                            if (execution.SettleStreamedTool(result))
+                            {
+                                break;
+                            }
+
                             await session.WaitForStepAsync(token);
                             yield return ToolResultStep(result);
                             break;

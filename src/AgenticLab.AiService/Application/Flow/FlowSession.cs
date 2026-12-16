@@ -44,6 +44,9 @@ public sealed class FlowSession : IDisposable
     /// <summary>Pauses at an enabled execution boundary until explicitly released or cancelled.</summary>
     public async Task WaitForBreakpointAsync(string kind, string? tool, CancellationToken cancellationToken)
     {
+        // A tool wait can observe Stop before cancellation reaches the SDK's linked token.
+        StopToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         Task release;
         lock (_breakpointLock)
         {
