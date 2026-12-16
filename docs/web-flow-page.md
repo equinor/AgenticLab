@@ -198,12 +198,15 @@ tool catalogue and JSON structure; persona and tool-definition sizes have separa
 
 Prompt signature has three views:
 
-- **Timeline** (default) shows one stacked column per retained model response through the replay cursor.
+- **Timeline** (default) shows one stacked column per retained model response.
   Output sits above cached and uncached input (striped input when cache usage is unknown).
-  The line uses the right axis for cumulative input plus output, counting repeated
-  context on every call. Missing usage leaves a selectable `n/a` slot and suppresses the line;
-  totals count only reported calls. Select a column to open Execution at that response. **Follow live**
-  restores the full retained history. These are token counts, not prices or evidence of cache writes.
+  The right axis shows cumulative estimated USD or, optionally, cumulative tokens, counting repeated
+  context on every call. Both axes round up independently to five evenly spaced intervals.
+  The cost view reserves extra space above the token bars and marks the latest cumulative USD
+  estimate and periodic milestones. Only labels are rounded; totals and call details use the original
+  values. Missing usage leaves a selectable `n/a` slot and suppresses the line;
+  totals count only reported calls. Selecting a column highlights it and opens Execution at that
+  response without hiding later columns or changing the totals. **Follow live** clears the pin.
 - **Comparison** compares the last captured request of adjacent conversation exchanges, not adjacent
   model round-trips. **Match** measures their identical prefix, not actual provider cache usage.
 - **Delta** shows reused versus added character counts per exchange. This size-based growth split
@@ -232,9 +235,28 @@ the provider reused from any earlier request, including the previous model call 
 Providers also cache only prompts above a minimum size (1,024 tokens for OpenAI models), so a short
 prompt with a high match still reports `0 cached`. A delivered exchange sums the cached counts too.
 
-Context and Prompt signature follow the replay cursor. Before an exchange's first captured request,
+Context, Comparison and Delta follow the replay cursor. Before an exchange's first captured request,
 its size/signature is unavailable; later results do not appear early. **Live** restores the current
 run. See [replay behavior and retention](execution-explorer.md#execution-panel).
+
+#### Estimated cost
+
+Web's [appsettings.json](../src/AgenticLab.Web/appsettings.json) sets illustrative `TokenPricing`
+rates in USD per million tokens, not provider invoices. Set `TokenPricing:Models:<captured model id>`
+with `Input`, `CachedInput` and `Output` for each deployment (see `gpt-4o`). Use the ID recorded on
+the request, not the display name. Missing or unlisted IDs use `TokenPricing:Default` ($2, $0.50,
+$8 respectively without configuration). Restart Web after editing. Rates must be non-negative.
+
+For each call, multiply uncached input, cached input and output by their respective rates, add and
+divide by one million. Unknown cache splits use regular input pricing. The breakdown, line and
+totals cover retained calls only, not evicted history, remote agents' separate usage or other fees.
+
+**Where the money went** shows each category's estimated USD and share, plus averages over
+calls with usage. **Why the cache was written** explains the limit of the available data: providers
+report cache reads, not writes or expiry reasons. Instead the panel splits known uncached input
+cost into **Start** (first retained call), **Growth** (positive input increase from the previous
+call with the same model ID, capped at uncached tokens), and **Other** (the remainder, including
+model changes or missing prior usage). Unknown cache splits are excluded from this second panel.
 
 ### Model simulations
 

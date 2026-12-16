@@ -127,11 +127,12 @@ Use **Previous / Next** or select a stage directly. The diagram follows that sta
 shows its arguments but not a later result. The live run continues recording while history is pinned.
 **Live**, or sending the next message, returns to the current run. Replay never sends control requests.
 
-Expanded-host **Context** and **Prompt signature** follow the same causal prefix and earlier retained
+Expanded-host **Context** and Prompt signature's **Comparison** and **Delta** follow the same causal prefix and earlier retained
 exchanges. Their current size totals agree; before the selected exchange's first request, size and
 signature are unavailable. Comparison uses the preceding captured exchange; Delta includes only
-earlier exchanges and the selected prefix. Timeline shows retained model responses through that
-stage. Selecting a column opens the dock at that exact exchange and response without running it again.
+earlier exchanges and the selected prefix. **Timeline** is a navigator: its columns and estimated
+costs cover all retained calls. Selecting a column highlights it and opens the dock at that exact
+exchange and response without running it again or hiding later calls.
 Inference, Embeddings and Neural network stay live.
 
 Eviction shows a notice and preserves original exchange numbers. Transcript, Context and signature

@@ -44,6 +44,8 @@ strong {
 .cached { background: var(--lab-user); }
 .fresh { background: var(--lab-host); }
 .output { background: var(--lab-tool); }
+.growth { background: var(--lab-model); }
+.start { background: var(--lab-muted); }
 .unknown { background: repeating-linear-gradient(135deg, var(--lab-border-strong) 0 3px, var(--lab-border) 3px 6px); }
 
 .legend .line {
@@ -53,14 +55,107 @@ strong {
     background: var(--lab-warning);
 }
 
+.legend select {
+    background: var(--surface);
+    color: var(--anatomy-heading);
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: .2rem;
+}
+
+.costs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: .6rem;
+}
+
+.cost {
+    display: grid;
+    align-content: start;
+    gap: .4rem;
+    padding: .65rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 4px;
+}
+
+.cost h4 {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .3rem;
+    margin: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--anatomy-heading);
+}
+
+.cost .legend {
+    gap: .2rem .7rem;
+    font-size: var(--lab-text-xs);
+}
+
+.split {
+    display: flex;
+    margin-bottom: .4rem;
+    height: .5rem;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
 .chart {
     display: flex;
     gap: .5rem;
     font-size: var(--lab-text-xs);
 }
 
+.with-cost {
+    --plot-height: 12rem;
+    --label-space: 1.5rem;
+}
+
+.milestone {
+    position: absolute;
+    left: 50%;
+    z-index: 1;
+    color: var(--lab-warning);
+    pointer-events: none;
+}
+
+.milestone::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 7px;
+    height: 7px;
+    transform: translate(-50%, -50%);
+    background: currentColor;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--surface);
+}
+
+.milestone span {
+    position: absolute;
+    left: 0;
+    bottom: 6px;
+    transform: translateX(-50%);
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: var(--surface);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.plot button:last-of-type .milestone span {
+    transform: translateX(-90%);
+}
+
 .axis {
-    height: var(--plot-height);
+    height: calc(var(--plot-height) + 1em);
+    margin-top: calc(2px + var(--label-space, 0px));
+    line-height: 1;
+    white-space: nowrap;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -82,8 +177,8 @@ strong {
     position: relative;
     display: flex;
     height: var(--plot-height);
-    margin: 2px 0 1.5rem;
-    background: linear-gradient(var(--border-soft) 1px, transparent 1px) 0 0 / 100% 25%;
+    margin: calc(2px + .5em + var(--label-space, 0px)) 0 1.5rem;
+    background: linear-gradient(var(--border-soft) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--intervals, 4));
     border-bottom: 1px solid var(--border);
 }
 
@@ -106,6 +201,14 @@ strong {
     outline: var(--lab-focus-ring);
     outline-offset: -2px;
     color: var(--accent-ink);
+}
+
+.plot button[aria-current] .number {
+    background: var(--lab-accent);
+    color: var(--lab-on-accent);
+    padding: .1rem .4rem;
+    border-radius: 3px;
+    font-weight: 600;
 }
 
 .token-stack {

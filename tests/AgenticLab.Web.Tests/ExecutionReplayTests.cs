@@ -725,7 +725,15 @@ public sealed class ExecutionReplayTests
         if (reported)
         {
             Assert.Contains($"{(input + output) * 2:N0} cumulative", timeline);
-            var history = TokenHistory.Build(run.Projections.Exchanges, null, null);
+            Assert.Contains("Where the money went", timeline);
+            if (input > 0)
+            {
+                Assert.Contains("class=\"milestone\"", timeline);
+                Assert.Contains(cached is null ? "$0.0058" : "$0.0043", timeline);
+            }
+            Assert.Contains("Why the cache was written", timeline);
+            Assert.Contains("Not reported", timeline);
+            var history = TokenHistory.Build(run.Projections.Exchanges, new());
             Assert.Equal(input + output, history.Peak);
             Assert.Contains(cached is null ? "cache not reported" : $"{cached:N0} cached, {input - cached:N0} uncached", timeline);
         }
@@ -737,7 +745,8 @@ public sealed class ExecutionReplayTests
         view.Cursor.SelectStage(firstId, 2);
         var pinned = await RenderAsync();
         Assert.Contains("Call 1 · Exchange 1 · Turn 1", pinned);
-        Assert.DoesNotContain("Call 2", pinned);
+        Assert.Contains("Call 2 · Exchange 1 · Turn 2", pinned);
+        Assert.Contains("aria-current=\"true\"", pinned);
         view.Cursor.FollowLive();
         foreach (var mode in new[] { SignatureMode.Delta, SignatureMode.Comparison })
         {
@@ -2044,6 +2053,55 @@ public sealed class ExecutionReplayTests
 
     private static ExecutionExchange Build(params FlowEvent[] events) =>
         ExecutionReplayBuilder.Build([new ConversationTurn("x", "hi", "Agent", "done", null, events)], -1)[0];
+
+    [Fact]
+    public void Timeline_RoundsAxesIndependentlyAndKeepsWholeTokenTicks()
+    {
+        Assert.Equal(3000m, TokenHistory.AxisLimit(2699, tokens: true));
+        Assert.Equal(35000m, TokenHistory.AxisLimit(30209, tokens: true));
+        Assert.Equal(0.05m, TokenHistory.AxisLimit(0.0442765m, tokens: false));
+        Assert.Equal(0.05m, TokenHistory.AxisLimit(0.05m, tokens: false));
+        Assert.Equal(0.0000005m, TokenHistory.AxisLimit(0.00000049m, tokens: false));
+        Assert.Equal(5m, TokenHistory.AxisLimit(2, tokens: true));
+        Assert.Equal(0m, TokenHistory.AxisLimit(0, tokens: true));
+    }
+
+    [Fact]
+    public void Timeline_PricesTwentyPromptsByCapturedModelWithoutDoubleCountingCacheReads()
+    {
+        var pricing = new TokenPricing
+        {
+            Models = { ["custom"] = new() { Input = 4, CachedInput = 1, Output = 12 } }
+        };
+        var exchanges = Enumerable.Range(1, 20).Select(n => BuildLive(
+            Event(1, "llm-request", 1) with { Data = n == 1 ? """{"model":"other"}""" : """{"model":"CUSTOM"}""" },
+            Event(2, "llm-response", 1) with { Usage = new(n * 1000, 100, n == 1 ? null : (n - 1) * 1000) })
+            with { Id = $"exchange-{n}", Number = n }).ToList();
+
+        var history = TokenHistory.Build(exchanges, pricing);
+        Assert.Equal(20, history.Calls.Count);
+        Assert.True(history.Calls[0].DefaultRates);
+        Assert.Equal(0.0028m, history.Calls[0].RunningCost);
+        Assert.Equal(0.0062m, history.Calls[1].Cost.Total);
+        Assert.Equal(0.009m, history.Calls[1].RunningCost);
+        Assert.Equal(new TokenCost(0.078m, 0.19m, 0.0236m), history.Cost);
+        Assert.Equal(0.2916m, history.Calls[^1].RunningCost);
+        Assert.Equal(0.002m, history.UnknownCost);
+        Assert.Equal(0.072m, history.GrowthCost);
+    }
+
+    [Fact]
+    public void Timeline_SeparatesStartAndGrowthFromUnexplainedUncachedInput()
+    {
+        var exchange = BuildLive(
+            Event(1, "llm-response", 1) with { Usage = new(1000, 20, 0) },
+            Event(2, "llm-response", 2) with { Usage = new(1500, 10, 1300) },
+            Event(3, "llm-response", 3) with { Usage = new(1300, 40, 0) });
+        var history = TokenHistory.Build([exchange], new());
+        Assert.Equal(0.002m, history.StartCost);
+        Assert.Equal(0.0004m, history.GrowthCost);
+        Assert.Equal(0.0026m, history.Cost.Input - history.StartCost - history.GrowthCost);
+    }
 
     private static ExecutionExchange BuildLive(params FlowEvent[] events) =>
         ExecutionReplayBuilder.Build([new ConversationTurn("x", "hi", "Agent", string.Empty, null, events)], 0)[0];

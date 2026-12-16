@@ -1,15 +1,19 @@
 @{
-    var history = TokenHistory.Build(Run.Projections.Exchanges, View.Cursor.ExchangeId, Run.Replay.SelectedStage?.Sequence);
+    var history = _history;
     var calls = history.Calls;
     var complete = history.Reported == calls.Count;
-    var showLine = complete && calls.Count > 1 && history.Total > 0;
+    var lineLimit = TokenHistory.AxisLimit(_metric == Metric.Tokens ? history.Total : history.Cost.Total, _metric == Metric.Tokens);
+    var showLine = complete && calls.Count > 1 && lineLimit > 0;
+    var showCost = showLine && _metric == Metric.Cost;
+    var tokenLimit = TokenHistory.AxisLimit(showCost ? history.Peak * 1.75m : history.Peak, tokens: true);
+    var selectedCall = calls.FirstOrDefault(c => View.Cursor.ExchangeId == c.ExchangeId && View.Cursor.Sequence == c.Response.Sequence);
 }
 
 <div class="timeline">
     @if (Run.Replay.Replaying)
     {
         <div class="position">
-            Through selected stage
+            All retained calls
             <button type="button" @onclick="View.Cursor.FollowLive">Follow live</button>
         </div>
     }
@@ -23,6 +27,7 @@
             <strong>@calls.Count model @(calls.Count == 1 ? "call" : "calls")</strong>
             @if (history.Reported > 0)
             {
+                <strong>@Usd(history.Cost.Total) estimated USD@(complete ? "" : " (partial)")</strong>
                 <span><strong>@history.Total.ToString("N0")</strong> reported tokens</span>
                 <span>@history.Input.ToString("N0") input</span>
                 <span>@history.Output.ToString("N0") output</span>
@@ -45,38 +50,43 @@
                     <span><i class="unknown"></i>Input (cache not reported) @history.Unclassified.ToString("N0")</span>
                 }
                 <span><i class="output"></i>Output</span>
-                @if (showLine)
+                @if (complete && calls.Count > 1)
                 {
-                    <span><i class="line"></i>Cumulative tokens (right)</span>
+                    <label><i class="line"></i>Cumulative (right)
+                        <select aria-label="Cumulative line" @bind="_metric">
+                            <option value="Cost">Estimated cost (USD)</option>
+                            <option value="Tokens">Tokens</option>
+                        </select>
+                    </label>
                 }
             </div>
         }
-        <div class="chart">
+        <div class="chart @(showCost ? "with-cost" : null)">
             @if (history.Peak > 0)
             {
-                <div class="axis"><span>@history.Peak.ToString("N0")</span><span>0</span></div>
+                @Axis(tokenLimit, cumulative: false, dollars: false)
             }
             <div class="scroll">
-                <div class="plot" style="min-width:@(calls.Count * 32)px">
+                <div class="plot" style="min-width:@(calls.Count * 24)px; --intervals:@TokenHistory.Intervals">
                     @for (var i = 0; i < calls.Count; i++)
                     {
                         var call = calls[i];
                         var label = Describe(call, i + 1, complete);
-                        var selected = View.Cursor.ExchangeId == call.ExchangeId && View.Cursor.Sequence == call.Response.Sequence;
+                        var selected = ReferenceEquals(call, selectedCall);
                         <button type="button" @key="(call.ExchangeId, call.Response.Sequence)" title="@label" aria-label="@label"
                                 aria-current="@(selected ? "true" : null)" @onclick="() => Inspect(call)">
                             @if (call.Usage is { } usage)
                             {
                                 <span class="token-stack">
-                                    <span class="output" style="@Height(usage.OutputTokens, history.Peak)"></span>
+                                    <span class="output" style="@Height(usage.OutputTokens, tokenLimit)"></span>
                                     @if (usage.CachedInputTokens is { } read)
                                     {
-                                        <span class="fresh" style="@Height(usage.InputTokens - read, history.Peak)"></span>
-                                        <span class="cached" style="@Height(read, history.Peak)"></span>
+                                        <span class="fresh" style="@Height(usage.InputTokens - read, tokenLimit)"></span>
+                                        <span class="cached" style="@Height(read, tokenLimit)"></span>
                                     }
                                     else
                                     {
-                                        <span class="unknown" style="@Height(usage.InputTokens, history.Peak)"></span>
+                                        <span class="unknown" style="@Height(usage.InputTokens, tokenLimit)"></span>
                                     }
                                 </span>
                             }
@@ -85,25 +95,108 @@
                                 <span class="missing">n/a</span>
                             }
                             <span class="number">@(i + 1)</span>
+                            @if (showCost && (i == calls.Count - 1 || (i >= 2 && (calls.Count - 1 - i) % 5 == 0)))
+                            {
+                                <span class="milestone" aria-hidden="true"
+                                      style="@FormattableString.Invariant($"bottom:{100 * call.RunningCost / lineLimit:0.####}%")">
+                                    <span>@CostLabel(call.RunningCost)</span>
+                                </span>
+                            }
                         </button>
                     }
                     @if (showLine)
                     {
-                        <svg viewBox="0 0 @(calls.Count * 2) 100" preserveAspectRatio="none" aria-hidden="true">
-                            <polyline points="@Points(history)" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+                        var points = Points(history, lineLimit);
+                        <svg viewBox="0 0 @(calls.Count * 2) 100" preserveAspectRatio="none" aria-hidden="true" fill="none">
+                            <polyline points="@points" stroke="var(--surface)" stroke-width="5" vector-effect="non-scaling-stroke" />
+                            <polyline points="@points" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" />
                         </svg>
                     }
                 </div>
             </div>
             @if (showLine)
             {
-                <div class="axis cumulative"><span>@history.Total.ToString("N0")</span><span>0</span></div>
+                @Axis(lineLimit, cumulative: true, dollars: _metric == Metric.Cost)
             }
         </div>
-        <span>Each call sends the context again. Select a call to inspect its response in Execution.</span>
         @if (history.Reported > 0)
         {
-            <strong>@Describe(calls[^1], calls.Count, complete)</strong>
+            var regular = history.Cost.Input - history.UnknownCost;
+            <div class="costs">
+                <section class="cost">
+                    <h4>Where the money went <strong>@Usd(history.Cost.Total)</strong></h4>
+                    @Breakdown(history.Cost.Total, ("Regular input", "fresh", history.Cost.Input),
+                        ("Cache reads", "cached", history.Cost.Cached), ("Output", "output", history.Cost.Output))
+                    <span>Average per reported call: <strong>@Usd(history.Cost.Total / history.Reported)</strong> ·
+                        @((history.Input / (decimal)history.Reported).ToString("N0")) in ·
+                        @((history.Output / (decimal)history.Reported).ToString("N0")) out</span>
+                </section>
+                <section class="cost">
+                    <h4>Why the cache was written <strong>Not reported</strong></h4>
+                    @if (history.Uncached > 0)
+                    {
+                        <span>Estimated uncached input: <strong>@Usd(regular)</strong></span>
+                        @Breakdown(regular, ("Growth", "growth", history.GrowthCost), ("Start", "start", history.StartCost),
+                            ("Other", "fresh", regular - history.StartCost - history.GrowthCost))
+                        <span>Start is the first retained call. Growth is the increase in input size. Neither proves a cache write.</span>
+                    }
+                    else
+                    {
+                        <span>@(history.Unclassified > 0 ? "No uncached input confirmed. Cache data is incomplete." : "No uncached input reported.")</span>
+                    }
+                </section>
+            </div>
+            <span>Estimated USD, not a bill.
+                @if (calls.Any(c => c.Usage is not null && c.DefaultRates))
+                {
+                    <text>Unlisted models use default rates.</text>
+                }
+                @if (history.Unclassified > 0)
+                {
+                    <text> Input without cache data uses the regular rate and is excluded from the uncached breakdown.</text>
+                }
+            </span>
+        }
+        <span>Each call sends the context again. Select a call to inspect its response in Execution.</span>
+        @if (selectedCall is not null || !Run.Replay.Replaying)
+        {
+            var detail = selectedCall ?? calls[^1];
+            var number = calls.TakeWhile(c => !ReferenceEquals(c, detail)).Count() + 1;
+            <strong>@Describe(detail, number, complete)</strong>
+            @if (detail.Usage is not null)
+            {
+                <span>@(detail.Model ?? "Model not captured") · @(detail.DefaultRates ? "Default rates" : "Model rates") per 1M tokens:
+                    @Usd(detail.Rates.Input) input · @Usd(detail.Rates.CachedInput) cached · @Usd(detail.Rates.Output) output</span>
+            }
         }
     }
 </div>
+
+@code {
+    private static RenderFragment Axis(decimal limit, bool cumulative, bool dollars) => @<div class="axis @(cumulative ? "cumulative" : null)">
+        @for (var i = TokenHistory.Intervals; i >= 0; i--)
+        {
+            var tick = limit / TokenHistory.Intervals * i;
+            <span>@(dollars ? Usd(tick) : tick.ToString("N0"))</span>
+        }
+    </div>;
+
+    private static RenderFragment Breakdown(decimal total, params (string Label, string Color, decimal Value)[] parts) => @<div>
+        @if (total > 0)
+        {
+            <div class="split" aria-hidden="true">
+                @foreach (var part in parts)
+                {
+                    <span class="@part.Color" style="@Share(part.Value, total)"></span>
+                }
+            </div>
+        }
+        <div class="legend">
+            @foreach (var part in parts)
+            {
+                <span><i class="@part.Color"></i>@part.Label <strong>@Usd(part.Value)</strong>
+                    @(total > 0 ? $"{part.Value / total:P0}" : null)</span>
+            }
+        </div>
+    </div>;
+}

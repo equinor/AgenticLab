@@ -46,8 +46,18 @@ next input stays the same size, sending it again adds to the cumulative token co
 Cached input is part of input, not an extra charge in tokens. Stripes mean the provider did not
 report a cache split. The counts do not tell us whether the provider wrote to the cache or why.
 
-Select a column to open its response in **Execution**. Step back to see what the harness sent.
-Choose **Follow live** to see the latest calls again.
+The line adds up **estimated cost** across retained calls. A large cached input can cost less
+than a smaller uncached one. Output has its own rate. Select **Tokens** to compare how quickly
+token use grows. Rates are illustrative, not a bill. If cache data is missing, the estimate
+uses the regular input rate.
+
+**Where the money went** separates regular input, cache reads and output. **Why the cache was
+written** shows what we can infer instead of assuming a write. **Start** is uncached input on
+the first retained call. **Growth** estimates how much new context could explain. **Other**
+is what remains, not proof that a cache entry expired.
+
+Select a column to see its rates and open its response in **Execution**. Step back to see what
+the harness sent. All columns stay visible. **Follow live** clears the selection.
 
 **Comparison** reads the **real captured requests** the harness sent to the model and draws a
 stacked bar for the **Current** request — one segment per category, sized by its share of
