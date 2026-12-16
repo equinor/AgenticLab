@@ -173,20 +173,45 @@ public sealed class FlowExecutionTests
             "before-model: request 2 response 1 call 2 result 2",
             "after-model: request 2 response 2 call 2 result 2",
         ], run.Pauses);
-        Assert.Equal(["one", "two"], run.Steps("tool-result").Select(step => step.GetProperty("callId").GetString()));
+        Assert.Equal([(1, "one", "1"), (1, "two", "2")], run.Results);
         Assert.Single(run.Steps("final"));
     }
 
     /// <summary>A result shown at a pause is the text the model then receives, also for a tool that returns nothing.</summary>
-    [Fact]
-    public async Task PausedToolResultIsWhatTheModelReceives()
+    [Theory]
+    [InlineData("Ping", "Success: Function completed.")]
+    [InlineData("Wrapped", "wrapped payload")]
+    public async Task PausedToolResultIsWhatTheModelReceives(string tool, string expected)
     {
-        var run = await StreamAsync(request => request == 1 ? Calls(("ping", "Ping")) : Done, ["after-tool"]);
+        var run = await StreamAsync(request => request == 1 ? Calls(("id", tool)) : Done, ["after-tool"]);
 
         Assert.Equal(["after-tool: request 1 response 1 call 1 result 1"], run.Pauses);
-        var shown = Assert.Single(run.Steps("tool-result")).GetProperty("data").GetString();
-        Assert.False(string.IsNullOrEmpty(shown));
-        Assert.Contains($"\"result\": \"{shown}\"", run.Steps("llm-request").Last().GetProperty("data").GetString());
+        Assert.Equal([(1, "id", expected)], run.Results);
+        Assert.Contains($"\"result\": \"{expected}\"", run.Steps("llm-request").Last().GetProperty("data").GetString());
+    }
+
+    [Fact]
+    public async Task ReusedWrapperIsShownOncePerInvocation()
+    {
+        var run = await StreamAsync(request => request == 1 ? Calls(("id", "Wrapped"), ("id", "Wrapped")) : Done,
+            ["after-tool"]);
+
+        Assert.Equal([(1, "id", "wrapped payload"), (1, "id", "wrapped payload")], run.Results);
+        Assert.Equal(2, run.Pauses.Count);
+    }
+
+    [Fact]
+    public async Task ManualBeforeToolDoesNotFlushThePreviousResult()
+    {
+        var run = await StreamAsync(request => request == 1 ? Calls(("a", "Count"), ("b", "Count")) : Done,
+            ["before-tool"], "next");
+
+        Assert.Equal([
+            "before-tool: request 1 response 1 call 2 result 0",
+            "before-tool: request 1 response 1 call 2 result 0",
+        ], run.Pauses);
+        Assert.Equal([(1, "a", "1"), (1, "b", "2")], run.Results);
+        Assert.Single(run.Steps("final"));
     }
 
     /// <summary>
@@ -206,7 +231,7 @@ public sealed class FlowExecutionTests
             _ => Done,
         }, breakpoint.Length == 0 ? [] : [breakpoint]);
 
-        Assert.Equal(["1", "2", "3"], run.Steps("tool-result").Select(step => step.GetProperty("data").GetString()));
+        Assert.Equal([(1, "same", "1"), (1, "same", "2"), (2, "same", "3")], run.Results);
         Assert.Single(run.Steps("final"));
     }
 
@@ -253,6 +278,7 @@ public sealed class FlowExecutionTests
 
         var steps = new List<JsonElement>();
         var pauses = new List<string>();
+        var manual = false;
         while (await reader.ReadLineAsync(timeout.Token) is { } line)
         {
             if (!line.StartsWith("data: ", StringComparison.Ordinal))
@@ -265,8 +291,7 @@ public sealed class FlowExecutionTests
             if (step.GetProperty("kind").GetString() != "breakpoint")
             {
                 steps.Add(step);
-                // In Manual the after-model release pays for the first call, not the next one.
-                if (release == "next" && step.GetProperty("kind").GetString() == "tool-call")
+                if (manual && step.GetProperty("kind").GetString() is not ("final" or "error"))
                 {
                     using var next = await client.PostAsJsonAsync("/chat/control",
                         new { sessionId = "run", action = "next" }, timeout.Token);
@@ -278,7 +303,8 @@ public sealed class FlowExecutionTests
             using var notice = JsonDocument.Parse(step.GetProperty("data").GetString()!);
             if (!notice.RootElement.GetProperty("Paused").GetBoolean())
             {
-                Assert.Equal(release == "next", notice.RootElement.GetProperty("Manual").GetBoolean());
+                manual = notice.RootElement.GetProperty("Manual").GetBoolean();
+                Assert.Equal(release == "next", manual);
                 continue;
             }
 
@@ -298,6 +324,8 @@ public sealed class FlowExecutionTests
     private sealed record StreamedRun(IReadOnlyList<JsonElement> All, IReadOnlyList<string> Pauses)
     {
         public IEnumerable<JsonElement> Steps(string kind) => All.Where(step => step.GetProperty("kind").GetString() == kind);
+        public IEnumerable<(int Turn, string CallId, string Data)> Results => Steps("tool-result").Select(step =>
+            (step.GetProperty("turn").GetInt32(), step.GetProperty("callId").GetString()!, step.GetProperty("data").GetString()!));
     }
 
     // A scripted agent, so a whole stream can be read without a provider. Ping returns nothing.
@@ -309,8 +337,13 @@ public sealed class FlowExecutionTests
         public override string Description => "Replays a scripted model.";
         protected override string Persona => "Follow the script.";
         private int _count;
+        private readonly FunctionResultContent _wrapped = new("id", "wrapped payload");
         public override IList<AITool> Tools =>
-            [AIFunctionFactory.Create(() => Interlocked.Increment(ref _count), "Count"), AIFunctionFactory.Create(() => { }, "Ping")];
+            [
+                AIFunctionFactory.Create(() => Interlocked.Increment(ref _count), "Count"),
+                AIFunctionFactory.Create(() => { }, "Ping"),
+                AIFunctionFactory.Create(() => _wrapped, "Wrapped"),
+            ];
         public IChatClient CreateModel() => new ScriptedModel(script);
     }
 

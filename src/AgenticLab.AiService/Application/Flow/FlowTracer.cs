@@ -134,6 +134,8 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
 
             var finalText = new StringBuilder();
             var callNames = new Dictionary<string, string>();
+            // Keep one entry per invocation, even if a tool reuses the same wrapped result.
+            var earlyResults = new List<FunctionResultContent>();
             var emittedTurns = 0;
             var emittedResponses = 0;
 
@@ -206,10 +208,7 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                 execution.Activate();
                 await foreach (var notice in execution.AdvanceAsync(updates, token))
                 {
-                    // Execution is suspended inside this advance: surface whatever is captured and not yet
-                    // shown, at any kind of pause, so the paused view shows what the boundary holds. That is
-                    // the request or response of a model round-trip, then every tool result already returned,
-                    // which the SDK streams only after the whole batch.
+                    // Only the invocation paused at after-tool can bypass normal result pacing.
                     if (notice.Paused)
                     {
                         await foreach (var step in DrainCapturedAsync(paced: false))
@@ -217,8 +216,9 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                             yield return step;
                         }
 
-                        while (execution.TryTakeCompletedTool(out var completedTool))
+                        if (notice.ToolResult is { } completedTool)
                         {
+                            earlyResults.Add(completedTool);
                             yield return ToolResultStep(completedTool);
                         }
                     }
@@ -273,8 +273,10 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
 
                         case FunctionResultContent result:
                             // Already shown at a pause; the SDK is only now streaming it.
-                            if (execution.SettleStreamedTool(result))
+                            var early = earlyResults.FindIndex(item => ReferenceEquals(item, result));
+                            if (early >= 0)
                             {
+                                earlyResults.RemoveAt(early);
                                 break;
                             }
 
