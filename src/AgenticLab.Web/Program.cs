@@ -31,6 +31,11 @@ builder.Services.AddRazorComponents()
 
 // Loads the in-app learning content (Concepts/<id>/meta.json + body.md) for the concept drawer.
 builder.Services.AddSingleton<ConceptCatalog>();
+builder.Services.AddOptions<TokenPricing>()
+    .BindConfiguration("TokenPricing")
+    .Validate(pricing => pricing.Default.Valid && pricing.Models.Values.All(rates => rates.Valid),
+        "TokenPricing rates must be non-negative USD per million tokens.")
+    .ValidateOnStart();
 
 builder.Services.AddOptions<ReplayRetentionOptions>()
     .BindConfiguration("ReplayRetention")
