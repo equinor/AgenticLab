@@ -42,8 +42,15 @@ public sealed class FlowSession : IDisposable
     }
 
     /// <summary>Pauses at an enabled execution boundary until explicitly released or cancelled.</summary>
-    public async Task WaitForBreakpointAsync(string kind, string? tool, CancellationToken cancellationToken)
+    public Task WaitForBreakpointAsync(string kind, string? tool, CancellationToken cancellationToken) =>
+        WaitForBreakpointAsync(kind, tool, null, cancellationToken);
+
+    internal async Task WaitForBreakpointAsync(string kind, string? tool,
+        Microsoft.Extensions.AI.FunctionResultContent? result, CancellationToken cancellationToken)
     {
+        // A tool wait can observe Stop before cancellation reaches the SDK's linked token.
+        StopToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         Task release;
         lock (_breakpointLock)
         {
@@ -52,7 +59,10 @@ public sealed class FlowSession : IDisposable
                 return;
             }
 
-            _breakpoint = new BreakpointNotice(Guid.NewGuid().ToString("n"), kind, tool, true, Manual);
+            _breakpoint = new BreakpointNotice(Guid.NewGuid().ToString("n"), kind, tool, true, Manual)
+            {
+                ToolResult = result,
+            };
             _breakpointRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             release = _breakpointRelease.Task;
             while (_advance.Wait(0)) { }

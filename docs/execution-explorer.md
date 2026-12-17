@@ -32,10 +32,20 @@ across conversations until page refresh.
 [![A real run paused before GetWikiPage, with Continue, Next, and Stop controls.](images/02-execution-breakpoint.png)](images/02-execution-breakpoint.png)
 
 **Continue** resumes Auto until the next selected breakpoint. **Next** releases the boundary in
-Manual. **Stop** cancels; it cannot undo completed side effects. Changing breakpoint selections affects
+Manual. **Stop** blocks further model and tool calls even at disabled boundaries; it cannot undo
+completed side effects. Changing breakpoint selections affects
 future boundaries without releasing a current pause. Model breakpoints are per round-trip, not token.
 Tool breakpoints cover local/MCP calls and the local A2A delegation call, not remote agent internals.
 Thrown tool errors follow normal error handling rather than `after-tool`.
+
+The stream shows the captured request before `before-model` pauses and the completed response
+before `after-model` pauses. `tool-call` steps follow release of `after-model`.
+
+Only `after-tool` shows a result early, immediately before that invocation's pause. The SDK
+streams the same result object after the batch, so the tracer skips that copy, not other results
+with the same call ID. A tool returning nothing reports `Success: Function completed.`.
+With only `before-tool` enabled, pausing before the next call does not reveal the previous
+result. Results keep their normal pacing after the batch, one **Next** per result in Manual.
 
 The toolbar keeps Continue/Pause, Next and Stop in fixed positions. At a breakpoint, release actions
 are disabled while a control request is pending; Stop stays available. Outside breakpoints, Next is

@@ -73,7 +73,9 @@ public sealed class FlowExecutionScope : IDisposable
         }
     }
 
-    /// <summary>Invokes one SDK function, preserving its arguments and result across the execution gates.</summary>
+    /// <summary>
+    /// Shares the same result between the after-tool pause and the SDK's later batch update.
+    /// </summary>
     public static async ValueTask<object?> InvokeFunctionAsync(FunctionInvocationContext context, CancellationToken cancellationToken)
     {
         var scope = Current;
@@ -83,12 +85,18 @@ public sealed class FlowExecutionScope : IDisposable
         }
 
         var result = await context.Function.InvokeAsync(context.Arguments, cancellationToken);
-        if (scope is not null)
+        if (scope is null)
         {
-            await scope.WaitAsync("after-tool", context.Function.Name, cancellationToken);
+            return result;
         }
 
-        return result;
+        // FunctionInvokingChatClient uses a matching wrapper verbatim, including its metadata.
+        var id = context.CallContent.CallId;
+        var content = result is FunctionResultContent wrapped && wrapped.CallId == id
+            ? wrapped
+            : new FunctionResultContent(id, result ?? "Success: Function completed.");
+        await scope._session.WaitForBreakpointAsync("after-tool", context.Function.Name, content, cancellationToken);
+        return content;
     }
 
     /// <inheritdoc />
