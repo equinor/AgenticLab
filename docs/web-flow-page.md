@@ -50,6 +50,19 @@ default agent. The draft, workspace and view preferences survive. Changing only 
 the current host or restoring it at startup does not reset chat. If server cleanup fails, Blazor
 reports it but keeps the new local conversation ID.
 
+**Model** lists the [selectable models](agents.md#selectable-models) from `GET /models`, preselecting
+the service default or the choice saved under `agenticlab-model`. The choice is sent with every
+following message until changed. Changing it keeps the conversation, so different models can answer
+in turn. Each answer is labelled with the model that produced it, plus its duration, model time
+(excluding tools and stepping pauses, so it stays comparable in Manual mode), tokens (when the
+provider reports them) and tool calls from the `final` event; hover for the full breakdown. Each
+LLM response step also shows that round-trip's model time. Scripted agents (the Security Lab) show
+their own model and lock the selector. The Model node, the anatomy Model line and Details > Settings
+show the model the next run uses; Settings also lists the agent's **Declared model** and, for the
+displayed exchange, the **Captured model** its request was sent to, which later selector changes
+do not alter. Without `GET /models` (an older
+service) the selector is hidden and runs keep each agent's model.
+
 **Settings** contains tool toggles, breakpoints, workspace paths, skills and custom instructions.
 Skills default on; instructions are opt-in. Workspace features appear for agents that support them;
 see the [workspace guide](workspace.md). When the service runs the
@@ -183,16 +196,75 @@ separately. Its character estimate agrees with **Prompt signature**, which group
 Assistant and Tool result content. The calculation includes captured replies but excludes the static
 tool catalogue and JSON structure; persona and tool-definition sizes have separate anatomy badges.
 
-Prompt signature has two views:
+Prompt signature has three views:
 
+- **Timeline** (default) shows one stacked column per retained model response.
+  A numbered speech bubble under the first call of each exchange marks a user prompt. Hover or
+  focus it for a short message preview. Follow-up calls have no bubble. Numbers match Execution,
+  even after older exchanges expire. The prompt count covers retained exchanges with a response.
+  Output sits above cached and uncached input (striped input when cache usage is unknown).
+  The right axis shows cumulative estimated USD or, optionally, cumulative tokens, counting repeated
+  context on every call. Both axes round up independently to five evenly spaced intervals.
+  The cost view reserves extra space above the token bars and marks the latest cumulative USD
+  estimate and periodic milestones. Only labels are rounded; totals and call details use the original
+  values. Missing usage leaves a selectable `n/a` slot and suppresses the line;
+  totals count only reported calls. Selecting a column highlights it and opens Execution at that
+  response without hiding later columns or changing the totals. **Follow live** clears the pin.
+  Hover or focus a column for the agent, model, UTC start, token split, estimated call and cumulative
+  costs, time since the previous start and active model time. Escape dismisses the card.
+  The aligned lower strip compares start-to-start gaps on a `log(1 + seconds)` scale relative to the
+  longest retained gap. This includes tool execution, stepping and time between messages. The first
+  call, missing and backwards timestamps have no bar. Gaps do not prove a cache expiry.
 - **Comparison** compares the last captured request of adjacent conversation exchanges, not adjacent
   model round-trips. **Match** measures their identical prefix, not actual provider cache usage.
 - **Delta** shows reused versus added character counts per exchange. This size-based growth split
   is separate from the prefix-match score.
 
-Context and Prompt signature follow the replay cursor. Before an exchange's first captured request,
+In Comparison and Delta each exchange's character total has provider-reported tokens beneath it, as
+`<input> in · <output> out tokens`; the tooltip gives the exact counts, their sum and what they cover.
+
+- **Delivered exchange**: the sum over all its model calls, marked `· N calls` when there is more than
+  one. This is the same total as the token count on the reply in the conversation. Every call sends the
+  context so far again, so the input sum counts it once per call. Live shows this once the answer is
+  delivered, as do the Delivery stage in replay and every earlier exchange.
+- **Model turn**: while the run is in progress, or with the replay cursor on a stage of a model turn,
+  the row shows that one call, marked `· turn N`, once the call has responded.
+
+Categories stay in characters: providers report tokens per request, not per message. Input counts
+cover whole requests, so they also include the tool catalogue and message framing that the character
+total leaves out. These are reported counts, never an estimate from the characters. A reported zero is
+shown; when the provider reports no usage, or only one of the two counts, the row keeps its character
+total alone, as with scripted agents. A delivered exchange shows no sum if any of its calls lacks usage.
+
+When the provider also reports cache usage, the input count names its cached part:
+`<input> in (<cached> cached) · <output> out tokens`. This is the measured counterpart to **Match**,
+and the two can disagree. Match compares text against the previous exchange; the cached count is what
+the provider reused from any earlier request, including the previous model call of the same exchange.
+Providers also cache only prompts above a minimum size (1,024 tokens for OpenAI models), so a short
+prompt with a high match still reports `0 cached`. A delivered exchange sums the cached counts too.
+
+Context, Comparison and Delta follow the replay cursor. Before an exchange's first captured request,
 its size/signature is unavailable; later results do not appear early. **Live** restores the current
 run. See [replay behavior and retention](execution-explorer.md#execution-panel).
+
+#### Estimated cost
+
+Web's [appsettings.json](../src/AgenticLab.Web/appsettings.json) sets illustrative `TokenPricing`
+rates in USD per million tokens, not provider invoices. Set `TokenPricing:Models:<captured model id>`
+with `Input`, `CachedInput` and `Output` for each deployment (see `gpt-4o`). Use the ID recorded on
+the request, not the display name. Missing or unlisted IDs use `TokenPricing:Default` ($2, $0.50,
+$8 respectively without configuration). Restart Web after editing. Rates must be non-negative.
+
+For each call, multiply uncached input, cached input and output by their respective rates, add and
+divide by one million. Unknown cache splits use regular input pricing. The breakdown, line and
+totals cover retained calls only, not evicted history, remote agents' separate usage or other fees.
+
+**Where the money went** shows each category's estimated USD and share, plus averages over
+calls with usage. **Why the cache was written** explains the limit of the available data: providers
+report cache reads, not writes or expiry reasons. Instead the panel splits known uncached input
+cost into **Start** (first retained call), **Growth** (positive input increase from the previous
+call with the same model ID, capped at uncached tokens), and **Other** (the remainder, including
+model changes or missing prior usage). Unknown cache splits are excluded from this second panel.
 
 ### Model simulations
 
@@ -239,7 +311,7 @@ This preserves example-panel inputs and avoids repeated case fetches just to col
 Desktop grid rows and scroll regions use the space allocated by the workspace rather than repeatedly
 measuring the expanded diagram's intrinsic height. Stacked narrow layouts keep natural document sizing.
 
-Browser preferences use `agenticlab-vendor`, `agenticlab-panels`, `agenticlab-workspace-bases` and
+Browser preferences use `agenticlab-vendor`, `agenticlab-model`, `agenticlab-panels`, `agenticlab-workspace-bases` and
 `agenticlab-workspace-recent`. Previous product-name keys are not migrated or deleted. Existing
 six-field panel values are accepted; new values include the adaptive-width flag. Enabled host aliases
 can restore older host selections, but cannot make a disabled module available.

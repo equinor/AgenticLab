@@ -20,7 +20,10 @@ For example, Client appears in the index but not in the host anatomy because it 
 Opening a concept enables Learn and expands its dock. The dock can be resized or collapsed;
 turning Learn off hides it and clears the selected topic. It is independent of the read-only
 **Details** dock, so both can remain open. Product info beside the App selector comes from the
-enabled example's metadata; Default has no product topic.
+enabled example's metadata; Default has no product topic. The info button beside the **Model**
+selector opens **Choosing a model** (`model-choice`): why models differ in tool calling (deciding when
+to call, argument accuracy, parallel calls, planning, reasoning cost), why extra round-trips compound
+cost, and how to compare models fairly with the per-answer figures. The **Model (LLM)** topic links to it.
 
 ## Guided agent learning
 
@@ -223,7 +226,10 @@ a topic makes it available in the index, with an optional contextual `OpenConcep
 Preserve existing concept IDs such as `harness` and `llm` and the stage IDs above.
 
 Follow the [authoring rules](../src/AgenticLab.Web/Concepts/AUTHORING.md): summaries and general
-explanations are product-agnostic. Put Agentic Lab-specific details in one trailing
+explanations are product-agnostic. Summaries usually use one or two sentences, retaining concrete
+examples and useful distinctions; longer explanations belong in the body and linked sources.
+**Token** has its own vocabulary entry alongside **Tokenization & inference**.
+Put Agentic Lab-specific details in one trailing
 `In this application (Agentic Lab)` section. Product topics are the exception.
 
 [AgentLearningJourney](../src/AgenticLab.Web/Learning/AgentLearningJourney.cs) owns stages and topic

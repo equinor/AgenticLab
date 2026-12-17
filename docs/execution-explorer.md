@@ -32,10 +32,20 @@ across conversations until page refresh.
 [![A real run paused before GetWikiPage, with Continue, Next, and Stop controls.](images/02-execution-breakpoint.png)](images/02-execution-breakpoint.png)
 
 **Continue** resumes Auto until the next selected breakpoint. **Next** releases the boundary in
-Manual. **Stop** cancels; it cannot undo completed side effects. Changing breakpoint selections affects
+Manual. **Stop** blocks further model and tool calls even at disabled boundaries; it cannot undo
+completed side effects. Changing breakpoint selections affects
 future boundaries without releasing a current pause. Model breakpoints are per round-trip, not token.
 Tool breakpoints cover local/MCP calls and the local A2A delegation call, not remote agent internals.
 Thrown tool errors follow normal error handling rather than `after-tool`.
+
+The stream shows the captured request before `before-model` pauses and the completed response
+before `after-model` pauses. `tool-call` steps follow release of `after-model`.
+
+Only `after-tool` shows a result early, immediately before that invocation's pause. The SDK
+streams the same result object after the batch, so the tracer skips that copy, not other results
+with the same call ID. A tool returning nothing reports `Success: Function completed.`.
+With only `before-tool` enabled, pausing before the next call does not reveal the previous
+result. Results keep their normal pacing after the batch, one **Next** per result in Manual.
 
 The toolbar keeps Continue/Pause, Next and Stop in fixed positions. At a breakpoint, release actions
 are disabled while a control request is pending; Stop stays available. Outside breakpoints, Next is
@@ -87,9 +97,10 @@ that browser profile establish a concurrent-user capacity guarantee.
 
 ## `POST /chat/stream`
 
-Accepts the [chat fields](agents.md#post-chat), client-supplied `conversationId` and `sessionId`,
-`manual`, optional `stepDelayMs`, and optional `breakpoints`. The session ID correlates control calls.
-An omitted/empty breakpoint array selects none; unknown names return `400 Bad Request`.
+Accepts the [chat fields](agents.md#post-chat) (including an allow-listed `model`), client-supplied
+`conversationId` and `sessionId`, `manual`, optional `stepDelayMs`, and optional `breakpoints`. The
+session ID correlates control calls. An omitted/empty breakpoint array selects none; unknown breakpoint
+names or a model outside [`GET /models`](agents.md#get-models) return `400 Bad Request` before streaming.
 
 Returns `text/event-stream` with named `flow` events:
 
@@ -100,6 +111,9 @@ Returns `text/event-stream` with named `flow` events:
 | `turn` | One-based model round-trip, with intake outside model turns. |
 | `callId` | Pairs a tool result with its call, including repeated calls to one tool. |
 | `toolCall` | Optional structured tool name/arguments; do not parse display text for routing. |
+| `run` | On `final` only: `model`, `durationMs`, `modelDurationMs`, `inputTokens`, `outputTokens`, `modelCalls` and `toolCalls` for the run ([selectable models](agents.md#selectable-models)). |
+| `usage` | On `llm-response` only: `inputTokens` and `outputTokens` of that one model round-trip, as reported by the provider; null unless it reported both counts. `cachedInputTokens` is the part of the input read from the provider's prompt cache, null when not reported. |
+| `modelStartedAt`, `modelDurationMs` | On `llm-response`: UTC request start after the before-model gate, and active model time in milliseconds excluding consumer pacing and breakpoint waits. Available independently of usage. |
 
 Kinds include `received`, `llm-request`, `llm-response`, `tool-call`, `tool-result`, `ask-question`,
 `final`, `error` and `breakpoint`. Every completed model round-trip emits `llm-response`, including
@@ -124,10 +138,13 @@ Use **Previous / Next** or select a stage directly. The diagram follows that sta
 shows its arguments but not a later result. The live run continues recording while history is pinned.
 **Live**, or sending the next message, returns to the current run. Replay never sends control requests.
 
-Expanded-host **Context** and **Prompt signature** follow the same causal prefix and earlier retained
+Expanded-host **Context** and Prompt signature's **Comparison** and **Delta** follow the same causal prefix and earlier retained
 exchanges. Their current size totals agree; before the selected exchange's first request, size and
 signature are unavailable. Comparison uses the preceding captured exchange; Delta includes only
-earlier exchanges and the selected prefix. Inference, Embeddings and Neural network stay live.
+earlier exchanges and the selected prefix. **Timeline** is a navigator: its columns and estimated
+costs cover all retained calls. Selecting a column highlights it and opens the dock at that exact
+exchange and response without running it again or hiding later calls.
+Inference, Embeddings and Neural network stay live.
 
 Eviction shows a notice and preserves original exchange numbers. Transcript, Context and signature
 history cover retained exchanges only, although a captured request can contain older history re-sent

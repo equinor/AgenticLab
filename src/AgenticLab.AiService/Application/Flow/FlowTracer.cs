@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
@@ -34,6 +36,7 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
     /// <param name="vendor">A brand/vendor key whose harness replaces the shared harness for this run; null/blank to keep the agent's own.</param>
     /// <param name="session">The control session that paces, pauses and stops the run.</param>
     /// <param name="cancellationToken">A token to cancel the run.</param>
+    /// <param name="model">An allow-listed model for every model call of this run, or null to keep the agent's own.</param>
     /// <returns>An ordered, lazily-produced sequence of flow events.</returns>
     public async IAsyncEnumerable<FlowEvent> StreamAsync(
         string message,
@@ -45,8 +48,11 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
         IReadOnlyList<string>? enabledInstructions,
         string? vendor,
         FlowSession session,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default,
+        string? model = null)
     {
+        // The request span, read before the first yield resets this iterator's ambient values.
+        var activity = Activity.Current;
         var sequence = 0;
         var currentTurn = 0;
         FlowEvent Step(string kind, string label, string? detail = null, string? data = null, string? callId = null) =>
@@ -110,30 +116,43 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
 
         try
         {
-            ChatMetrics.RecordMessage(resolvedName, vendors.HostKey(vendor));
+            var host = vendors.HostKey(vendor);
+            var stopwatch = Stopwatch.StartNew();
+            ChatMetrics.RecordMessage(resolvedName, host);
             await session.WaitForStepAsync(token);
-            yield return Step("received", "Harness received the message", $"Agent: {resolvedName}");
+            yield return Step("received", "Harness received the message", model is null ? $"Agent: {resolvedName}" : $"Agent: {resolvedName} · Model: {model}");
 
             // Capture the real LLM round-trips (request payloads and responses) for this run only.
             using var capture = FlowCaptureScope.Begin();
             using var execution = new FlowExecutionScope(session);
 
-            // The per-run tool/skill/instruction filters plus the channel an AskQuestion tool blocks on until
-            // the user answers (via /chat/control).
+            // The per-run tool/skill/instruction filters, the selected model plus the channel an AskQuestion
+            // tool blocks on until the user answers (via /chat/control).
             using var scopes = RunScopeSet.Begin(workspaceScope, disabledTools, disabledSkills, enabledInstructions, interactive: true,
-                conversationId: conversationId, agentName: resolvedName);
+                conversationId: conversationId, agentName: resolvedName, model: model);
             session.UserInput = scopes.UserInput;
 
             var finalText = new StringBuilder();
             var callNames = new Dictionary<string, string>();
+            // Keep one entry per invocation, even if a tool reuses the same wrapped result.
+            var earlyResults = new List<FunctionResultContent>();
             var emittedTurns = 0;
             var emittedResponses = 0;
+
+            FlowEvent ToolResultStep(FunctionResultContent result)
+            {
+                var resultText = result.Result?.ToString();
+                var toolName = callNames.GetValueOrDefault(result.CallId);
+                var resultLabel = toolName is null ? "Tool → Harness" : $"Tool → Harness: {toolName}";
+                return Step("tool-result", resultLabel, Truncate(resultText), resultText, result.CallId);
+            }
 
             // Surfaces each captured round-trip in causal order: the request the harness sent, then the
             // model's own response as soon as that round-trip completes. Turn 1 carries the prompt +
             // tools; later turns carry the tool results fed back to the model. Without the per-turn
             // response the UI would only ever see the last one, hiding the response that asked for a tool.
-            async IAsyncEnumerable<FlowEvent> DrainCapturedAsync()
+            // Unpaced drains flush at a breakpoint, where manual step signals are ignored until release.
+            async IAsyncEnumerable<FlowEvent> DrainCapturedAsync(bool paced = true)
             {
                 var turns = capture.Turns;
                 while (true)
@@ -143,8 +162,16 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                     {
                         var completed = turns[emittedResponses++];
                         currentTurn = completed.TurnNumber;
-                        await session.WaitForStepAsync(token);
-                        yield return Step("llm-response", DescribeResponse(completed.TurnNumber), completed.ResponseSummary, response);
+                        if (paced)
+                        {
+                            await session.WaitForStepAsync(token);
+                        }
+                        yield return Step("llm-response", DescribeResponse(completed.TurnNumber), WithElapsed(completed.ResponseSummary, completed.ElapsedMilliseconds), response) with
+                        {
+                            Usage = completed.Usage,
+                            ModelStartedAt = completed.StartedAt,
+                            ModelDurationMs = completed.ElapsedMilliseconds
+                        };
                         continue;
                     }
 
@@ -152,7 +179,10 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                     {
                         var started = turns[emittedTurns++];
                         currentTurn = started.TurnNumber;
-                        await session.WaitForStepAsync(token);
+                        if (paced)
+                        {
+                            await session.WaitForStepAsync(token);
+                        }
                         yield return Step("llm-request", DescribeTurn(started.TurnNumber), started.RequestSummary, started.RequestData);
                         continue;
                     }
@@ -183,6 +213,21 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                 execution.Activate();
                 await foreach (var notice in execution.AdvanceAsync(updates, token))
                 {
+                    // Only the invocation paused at after-tool can bypass normal result pacing.
+                    if (notice.Paused)
+                    {
+                        await foreach (var step in DrainCapturedAsync(paced: false))
+                        {
+                            yield return step;
+                        }
+
+                        if (notice.ToolResult is { } completedTool)
+                        {
+                            earlyResults.Add(completedTool);
+                            yield return ToolResultStep(completedTool);
+                        }
+                    }
+
                     currentTurn = capture.Turns.Count;
                     yield return Step("breakpoint", notice.Paused ? "Paused at breakpoint" : "Breakpoint released",
                         notice.Kind, JsonSerializer.Serialize(notice));
@@ -232,11 +277,16 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                             break;
 
                         case FunctionResultContent result:
-                            var resultText = result.Result?.ToString();
-                            var toolName = callNames.GetValueOrDefault(result.CallId);
-                            var resultLabel = toolName is null ? "Tool → Harness" : $"Tool → Harness: {toolName}";
+                            // Already shown at a pause; the SDK is only now streaming it.
+                            var early = earlyResults.FindIndex(item => ReferenceEquals(item, result));
+                            if (early >= 0)
+                            {
+                                earlyResults.RemoveAt(early);
+                                break;
+                            }
+
                             await session.WaitForStepAsync(token);
-                            yield return Step("tool-result", resultLabel, Truncate(resultText), resultText, result.CallId);
+                            yield return ToolResultStep(result);
                             break;
 
                         case TextContent text when !string.IsNullOrEmpty(text.Text):
@@ -254,7 +304,10 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
 
             var answer = finalText.ToString();
             await session.WaitForStepAsync(token);
-            yield return Step("final", "Harness → Client", answer, answer);
+            // After the last pacing wait, so the duration covers it and a stop here records no completed run.
+            var summary = scopes.Model.Usage.Summarize(stopwatch.Elapsed);
+            ChatMetrics.RecordRun(activity, resolvedName, host, summary);
+            yield return Step("final", "Harness → Client", answer, answer) with { Run = summary };
         }
         finally
         {
@@ -267,6 +320,12 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
 
     private static string DescribeResponse(int turnNumber) =>
         turnNumber <= 1 ? "LLM → Harness" : $"LLM → Harness (turn {turnNumber})";
+
+    // Appends the model response time, so runs on different models can be compared for speed.
+    private static string? WithElapsed(string? summary, long? elapsedMilliseconds) =>
+        elapsedMilliseconds is { } ms
+            ? $"{summary} · {(ms < 1000 ? $"{ms} ms" : $"{(ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)} s")}"
+            : summary;
 
     // Extracts the question text from an AskQuestion tool call's arguments.
     private static string QuestionText(IDictionary<string, object?>? arguments)

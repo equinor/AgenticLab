@@ -26,8 +26,16 @@ Registration uses `AddMcpServer().WithHttpTransport().WithTools<TimeTools>()` an
 paths default to `/a2a/{name}`. Microsoft Agent Framework registers each with `AddAIAgent`,
 `AddA2AServer` and `MapA2AJsonRpc`. AppHost supplies the same selected
 [model provider](agents.md#model-providers) settings to this `a2aserver` resource as to AiService.
-Both use `ModelClientFactory`; specialists share the provider's global default model. Native OpenAI
-or Gemini configuration needs no Azure credentials. A standalone A2AServer accepts the same settings.
+Both use `ModelClientFactory`; specialists share the provider's global default model unless the run
+selected one. Native OpenAI or Gemini configuration needs no Azure credentials. A standalone A2AServer
+accepts the same settings.
+
+A run's [selected model](agents.md#selectable-models) travels with each delegation in the
+`X-AgenticLab-Model` header, added by `A2AAgentProvider`'s HTTP handler from the run's
+`ModelSelectionScope`. [SelectableModels](../src/AgenticLab.A2AServer/SelectableModels.cs) validates
+it against A2AServer's own `{Provider}:Choices` (unlisted models get `400` before any agent runs, so the
+delegation tool returns a failure) and routes the specialists' shared chat client to that model.
+Without the header they use the default. Keep both hosts' allow-lists identical.
 
 The server's `GET /agents` returns `{ Agents: [{ Name, Path, Description }] }`.
 [A2AAgentProvider](../src/AgenticLab.AiService/Application/Discovery/A2AAgentProvider.cs) resolves
@@ -69,6 +77,7 @@ roster grouped by owner.
 uses ephemeral loopback Kestrel servers, real `TimeTools`, a fake-model A2A agent and factory-backed
 Azure/OpenAI/Gemini clients with injected HTTP responses. It exercises discovery providers, model
 adapters, rediscovery and invocation after reconnecting without real credentials or provider calls.
+It also checks that a selected model reaches the A2A specialist and that an unlisted one is refused.
 Neighboring `FlowExecutionTests` checks streamed tool execution, disabled-tool enforcement and
 second-turn history. Use the [upgrade check](#dependency-upgrade-checks) below to run both.
 
@@ -82,7 +91,15 @@ Open **Discovery** from Flow for a modal, or visit `/discovery` directly. Each s
 connection state, discovered definitions and step log. Choose **Re-discover all** or a source's own
 command, then use Auto/Step, Delay, Next, Pause/Resume and Stop. Startup discovery is a read-only
 status here, configured by `Discovery:OnStartup` (default `true`) in
-[AiService settings](../src/AgenticLab.AiService/appsettings.json).
+[AiService settings](../src/AgenticLab.AiService/appsettings.json). There is no background retry
+loop. Instead, when a `/chat` or `/chat/stream` run starts for an agent that uses MCP or A2A and that
+source's last discovery failed (at startup, because Radix and Compose start components without
+readiness ordering, or in a later manual run), AiService first re-runs discovery for that source. It
+does this at most once a minute per source, retrying MCP and A2A concurrently so a stalled one
+cannot starve the other, and waits no more than 10 s in total, then refreshes the
+discovery-backed agents only if the source reconnected. A failed retry leaves the run to continue
+without those tools. The retry is skipped while a manual discovery run is in progress, and agents
+that use neither protocol never trigger it.
 
 Discovered items carry the `exampleId` of the enabled example claiming them (null when shared).
 The standalone page groups each source as **Shared** followed by one group per example; a single

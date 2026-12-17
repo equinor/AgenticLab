@@ -1,5 +1,8 @@
 namespace AgenticLab.Web.Flow;
 
+/// <summary>Per-call token history or character-based views of conversation exchanges.</summary>
+internal enum SignatureMode { Timeline, Comparison, Delta }
+
 /// <summary>
 /// The diagram's view toggles — the boundary overlays, the environment &amp; risk view, the expanded
 /// harness anatomy and teaching panels — plus the token pinned across the Inference,
@@ -19,7 +22,7 @@ internal sealed class DiagramOptions(Action notify)
     private bool _showEnvironment;
     private bool _expandHarness;
     private bool _showPromptSignature;
-    private bool _promptSignatureDelta;
+    private SignatureMode _signatureMode;
     private bool _showInferenceView;
     private bool _showEmbeddingsView;
     private bool _showNetworkView;
@@ -85,8 +88,8 @@ internal sealed class DiagramOptions(Action notify)
     /// <summary>Whether the prompt-signature panel is shown.</summary>
     public bool ShowPromptSignature { get => _showPromptSignature; set { _showPromptSignature = value; notify(); } }
 
-    /// <summary>Whether the prompt-signature panel shows its delta ("growth") view instead of the comparison.</summary>
-    public bool PromptSignatureDelta { get => _promptSignatureDelta; set { _promptSignatureDelta = value; notify(); } }
+    /// <summary>The selected prompt signature view, preserved across diagram presets.</summary>
+    public SignatureMode SignatureView { get => _signatureMode; set { _signatureMode = value; notify(); } }
 
     /// <summary>Whether the simulated inference panel is shown. The tokens are a client-side fabrication.</summary>
     public bool ShowInferenceView { get => _showInferenceView; set { _showInferenceView = value; notify(); } }

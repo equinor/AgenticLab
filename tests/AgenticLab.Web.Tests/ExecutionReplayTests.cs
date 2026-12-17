@@ -504,8 +504,12 @@ public sealed class ExecutionReplayTests
         using var handler = new ReplayHandler();
         using var http = new HttpClient(handler) { BaseAddress = new Uri("http://test") };
         using var run = new FlowRunController(new AiServiceClient(http), view, new());
-        var settings = Assert.Single(HostDetailsBuilder.Build(HostDetailSection.Settings, view, run));
-        Assert.Equal($"Declared model: {model ?? "Service default"}", settings.Text);
+        var settings = HostDetailsBuilder.Build(HostDetailSection.Settings, view, run);
+        Assert.Equal([$"Model: {model ?? "Service default"}", model ?? "Service default"], settings.Select(block => block.Text));
+        view.Models.Set(new ModelsResponse([new("gpt-4o", "GPT-4o")], "gpt-4o"));
+        settings = HostDetailsBuilder.Build(HostDetailSection.Settings, view, run);
+        Assert.Equal(["Model: gpt-4o", model ?? "Service default"], settings.Select(block => block.Text));
+        Assert.Equal(["Settings", "Declared model"], settings.Select(block => block.Title));
         Assert.Equal("Exact host prompt", Assert.Single(HostDetailsBuilder.Build(HostDetailSection.SystemPrompt, view, run)).Text);
         Assert.Equal("Selected persona description", Assert.Single(HostDetailsBuilder.Build(HostDetailSection.Persona, view, run)).Text);
         Assert.Single(HostDetailsBuilder.Build(HostDetailSection.Skills, view, run));
@@ -535,6 +539,293 @@ public sealed class ExecutionReplayTests
         await run.SendAsync();
         Assert.False(run.Running);
         Assert.Equal(new string('x', 12), view.Message);
+    }
+
+    [Fact]
+    public async Task ModelSelection_SendsTheChoiceAndShowsWhichModelAnsweredEachTurn()
+    {
+        var view = new FlowViewState(new ConceptCatalog(new ReplayEnvironment(), NullLogger<ConceptCatalog>.Instance));
+        view.Roster.SetAgents([new AgentInfo("ChatAgent", "Chats", [], ModelId: "declared")]);
+        view.SelectedAgent = "ChatAgent";
+        Assert.Equal("declared", view.Agent.Model);
+        // The browser preference can arrive before the list; it is applied once the list loads.
+        Assert.False(view.Models.Restore("gpt-4o"));
+        view.Models.Set(new ModelsResponse([new("gpt-5.6-luna", "GPT-5.6 Luna"), new("gpt-4o", "GPT-4o")], "gpt-5.6-luna"));
+        Assert.Equal("gpt-4o", view.Agent.Model);
+        view.Models.Selected = "not-offered";
+        Assert.Equal("gpt-4o", view.Models.Selected);
+        using var handler = new ReplayHandler();
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://test") };
+        using var run = new FlowRunController(new AiServiceClient(http), view, new());
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        run.Changed += () =>
+        {
+            if (!run.Running) finished.TrySetResult();
+            return Task.CompletedTask;
+        };
+
+        async Task SendAsync(string model)
+        {
+            finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            view.Models.Selected = model;
+            view.Message = "Compare me";
+            await run.SendAsync();
+            await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        await SendAsync("gpt-4o");
+        await SendAsync("gpt-5.6-luna");
+
+        Assert.Equal(["gpt-4o", "gpt-5.6-luna"], handler.Models);
+        Assert.Equal("gpt-4o", Assert.Single(run.Turns).AnsweredBy);
+        Assert.Equal("gpt-5.6-luna", run.LiveTurn.AnsweredBy);
+        Assert.Equal("1.2 s · 812 tokens · 1 tool call", RunSummaryText.Describe(run.LiveTurn.Run!));
+        // The captured request keeps the model it used after the selector moves on.
+        view.Models.Selected = "gpt-4o";
+        var settings = HostDetailsBuilder.Build(HostDetailSection.Settings, view, run);
+        Assert.Equal("Model: gpt-4o", settings[0].Text);
+        Assert.Equal("gpt-5.6-luna", Assert.Single(settings, block => block.Title == "Captured model").Text);
+        var storage = new DelayedPanelStorage();
+        storage.Complete();
+        await using var services = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime>(storage).BuildServiceProvider();
+        await using var renderer = new Microsoft.AspNetCore.Components.Web.HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            RenderFragment content = builder =>
+            {
+                builder.OpenComponent<CascadingValue<FlowRunController>>(0);
+                builder.AddAttribute(1, "Value", run);
+                builder.AddAttribute(2, "ChildContent", (RenderFragment)(child =>
+                {
+                    child.OpenComponent<AgenticLab.Web.Components.Pages.FlowParts.FlowChat>(0);
+                    child.CloseComponent();
+                }));
+                builder.CloseComponent();
+            };
+            var root = await renderer.RenderComponentAsync<CascadingValue<FlowViewState>>(ParameterView.FromDictionary(
+                new Dictionary<string, object?> { ["Value"] = view, ["ChildContent"] = content }));
+            return root.ToHtmlString();
+        });
+        Assert.Contains(">GPT-4o</span>", html);
+        Assert.Contains(">GPT-5.6 Luna</span>", html);
+    }
+
+    /// <summary>
+    /// A delivered exchange shows the sum of its model calls, as its reply does; a replayed model turn shows
+    /// that call alone, and only once it has responded. Both views agree. A reported zero is shown, the cached
+    /// part appears only when reported, and missing usage keeps the chars-only layout.
+    /// </summary>
+    [Theory]
+    [InlineData(600L, 212L, 512L)]
+    [InlineData(600L, 212L, null)]
+    [InlineData(0L, 0L, 0L)]
+    [InlineData(null, null, null)]
+    public async Task PromptSignature_ShowsTheExchangeSumWhenDeliveredAndOneCallAtAModelTurn(long? input, long? output, long? cached)
+    {
+        static string Line(long input, long output, long? cached) => cached is null
+            ? $">{input:N0} in · {output:N0} out tokens<"
+            : $">{input:N0} in ({cached:N0} cached) · {output:N0} out tokens<";
+
+        var view = new FlowViewState(new ConceptCatalog(new ReplayEnvironment(), NullLogger<ConceptCatalog>.Instance));
+        using var handler = new ReplayHandler
+        {
+            ModelCalls = 2,
+            Usage = input is { } reportedInput && output is { } reportedOutput ? new ModelCallUsage(reportedInput, reportedOutput, cached) : null,
+        };
+        var reported = handler.Usage is not null;
+        var call = reported ? Line(input!.Value, output!.Value, cached) : null;
+        var sum = reported ? Line(input!.Value * 2, output!.Value * 2, cached * 2) : null;
+        var second = Line(182, 18, null);
+        const string summed = "> · 2 calls</span>";
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://test") };
+        using var run = new FlowRunController(new AiServiceClient(http), view);
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        run.Changed += () =>
+        {
+            if (!run.Running) finished.TrySetResult();
+            return Task.CompletedTask;
+        };
+        var storage = new DelayedPanelStorage();
+        storage.Complete();
+        await using var services = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime>(storage).BuildServiceProvider();
+        await using var renderer = new Microsoft.AspNetCore.Components.Web.HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+
+        async Task<string> RenderAsync() => WebUtility.HtmlDecode(await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            RenderFragment content = builder =>
+            {
+                builder.OpenComponent<CascadingValue<FlowRunController>>(0);
+                builder.AddAttribute(1, "Value", run);
+                builder.AddAttribute(2, "ChildContent", (RenderFragment)(child =>
+                {
+                    child.OpenComponent<AgenticLab.Web.Components.Pages.FlowParts.PromptSignature>(0);
+                    child.CloseComponent();
+                }));
+                builder.CloseComponent();
+            };
+            var root = await renderer.RenderComponentAsync<CascadingValue<FlowViewState>>(ParameterView.FromDictionary(
+                new Dictionary<string, object?> { ["Value"] = view, ["ChildContent"] = content }));
+            return root.ToHtmlString();
+        }));
+
+        async Task SendAsync()
+        {
+            finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            view.Message = "Test usage";
+            await run.SendAsync();
+            await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        void AssertNoTokens(string html)
+        {
+            Assert.DoesNotContain("sig-row-tokens", html);
+            Assert.DoesNotContain("has-tokens", html);
+        }
+
+        // The first exchange as delivered and on its own: both calls summed, labelled as such.
+        void AssertFirstExchangeSum(string html)
+        {
+            Assert.DoesNotContain(second, html);
+            if (!reported)
+            {
+                AssertNoTokens(html);
+                return;
+            }
+
+            Assert.Contains("has-tokens", html);
+            Assert.Contains(sum!, html);
+            Assert.Contains(summed, html);
+            Assert.DoesNotContain("> · turn ", html);
+            Assert.Contains($"{input * 2:N0} input + {output * 2:N0} output = {(input + output) * 2:N0} tokens, the provider-reported sum of this exchange's 2 model calls", html);
+            // The wider layout and the cache sentence belong only to exchanges that report cache usage.
+            Assert.Equal(cached is not null, html.Contains("has-cached"));
+            Assert.Equal(cached is not null, html.Contains($"{cached * 2:N0} of the input tokens were read from the provider's prompt cache"));
+        }
+
+        // The first exchange replayed at one of its model turns: that call alone, never the sum.
+        void AssertFirstExchangeCall(string html, int turn)
+        {
+            if (!reported)
+            {
+                AssertNoTokens(html);
+                return;
+            }
+
+            Assert.Contains(call!, html);
+            Assert.Contains($"> · turn {turn}</span>", html);
+            Assert.DoesNotContain(summed, html);
+            Assert.Contains($"{input:N0} input + {output:N0} output = {input + output:N0} tokens, reported by the provider for model turn {turn} of this exchange alone", html);
+        }
+
+        AssertNoTokens(await RenderAsync());
+        await SendAsync();
+        var firstId = Assert.Single(run.Projections.Exchanges).Id;
+        var timeline = await RenderAsync();
+        Assert.Contains("1 user prompt", timeline);
+        Assert.Contains("User prompt 1: Test usage", timeline);
+        Assert.Contains("Call 2 · Exchange 1 · Turn 2", timeline);
+        if (reported)
+        {
+            Assert.Contains($"{(input + output) * 2:N0} cumulative", timeline);
+            Assert.Contains("Where the money went", timeline);
+            if (input > 0)
+            {
+                Assert.Contains("class=\"milestone\"", timeline);
+                Assert.Contains(cached is null ? "$0.0058" : "$0.0043", timeline);
+            }
+            Assert.Contains("Why the cache was written", timeline);
+            Assert.Contains("Not reported", timeline);
+            var history = TokenHistory.Build(run.Projections.Exchanges, new());
+            Assert.Equal(input + output, history.Peak);
+            Assert.Contains(cached is null ? "cache not reported" : $"{cached:N0} cached, {input - cached:N0} uncached", timeline);
+        }
+        else
+        {
+            Assert.Contains("Usage unavailable for 2 of 2 calls", timeline);
+        }
+
+        view.Cursor.SelectStage(firstId, 2);
+        var pinned = await RenderAsync();
+        Assert.Contains("Call 1 · Exchange 1 · Turn 1", pinned);
+        Assert.Contains("Call 2 · Exchange 1 · Turn 2", pinned);
+        Assert.Contains("aria-current=\"true\"", pinned);
+        view.Cursor.FollowLive();
+        foreach (var mode in new[] { SignatureMode.Delta, SignatureMode.Comparison })
+        {
+            view.Diagram.SignatureView = mode;
+            AssertFirstExchangeSum(await RenderAsync());
+        }
+
+        handler.Usage = new ModelCallUsage(91, 9);
+        await SendAsync();
+        view.Diagram.SignatureView = SignatureMode.Timeline;
+        var twoPrompts = await RenderAsync();
+        Assert.Contains("2 user prompts", twoPrompts);
+        Assert.Contains("4 model calls", twoPrompts);
+        Assert.Contains("User prompt 2: Test usage", twoPrompts);
+        view.Diagram.SignatureView = SignatureMode.Comparison;
+        var live = await RenderAsync();
+        Assert.Contains(second, live);
+        if (reported) Assert.Contains(sum!, live);
+
+        // Replaying the first exchange: a turn shows nothing until it responds, then its own call; the
+        // delivery stage shows the sum again, and the later exchange's tokens never appear.
+        view.Cursor.SelectStage(firstId, 1);
+        AssertNoTokens(await RenderAsync());
+        view.Cursor.SelectStage(firstId, 2);
+        AssertFirstExchangeCall(await RenderAsync(), 1);
+        view.Cursor.SelectStage(firstId, 3);
+        AssertNoTokens(await RenderAsync());
+        view.Cursor.SelectStage(firstId, 4);
+        AssertFirstExchangeCall(await RenderAsync(), 2);
+        view.Cursor.SelectStage(firstId, 5);
+        AssertFirstExchangeSum(await RenderAsync());
+
+        view.Cursor.FollowLive();
+        Assert.Contains(second, await RenderAsync());
+        await run.NewConversationAsync();
+        AssertNoTokens(await RenderAsync());
+    }
+
+    [Fact]
+    public async Task ModelSelection_DoesNotApplyToScriptedAgents()
+    {
+        var view = new FlowViewState(new ConceptCatalog(new ReplayEnvironment(), NullLogger<ConceptCatalog>.Instance));
+        view.Roster.SetAgents([new AgentInfo("Scenario", "Replays", [], ModelId: "scripted-scenario", ScriptedModel: true)]);
+        view.SelectedAgent = "Scenario";
+        view.Models.Set(new ModelsResponse([new("gpt-5.6-luna", "GPT-5.6 Luna"), new("gpt-4o", "GPT-4o")], "gpt-5.6-luna"));
+        using var handler = new ReplayHandler();
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://test") };
+        using var run = new FlowRunController(new AiServiceClient(http), view, new());
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        run.Changed += () =>
+        {
+            if (!run.Running) finished.TrySetResult();
+            return Task.CompletedTask;
+        };
+
+        view.Message = "Run the scenario";
+        await run.SendAsync();
+        await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal("scripted-scenario", view.Agent.Model);
+        Assert.Null(Assert.Single(handler.Models));
+        Assert.Equal("scripted-scenario", run.LiveTurn.AnsweredBy);
+    }
+
+    [Fact]
+    public void ModelSelection_IgnoresMissingListsAndOmitsUnreportedTokens()
+    {
+        var view = new FlowViewState(new ConceptCatalog(new ReplayEnvironment(), NullLogger<ConceptCatalog>.Instance));
+        view.Models.Set(null);
+        Assert.Empty(view.Models.Choices);
+        Assert.Null(view.Models.Selected);
+        view.Models.Set(new ModelsResponse([new("only", "Only")], "missing"));
+        Assert.Equal("only", view.Models.Selected);
+        Assert.False(view.Models.CanChoose);
+        Assert.Equal("unknown", view.Models.NameFor("unknown"));
+        Assert.Equal("0.4 s · 0 tool calls", RunSummaryText.Describe(new RunSummary("only", 400, 0, 0, 1, 0)));
+        Assert.Equal("1.5 s · model 0.9 s · 0 tool calls", RunSummaryText.Describe(new RunSummary("only", 1500, 0, 0, 1, 0, 900)));
     }
 
     [Theory]
@@ -827,14 +1118,14 @@ public sealed class ExecutionReplayTests
         diagram.ExpandHarness = diagram.ShowPromptSignature = diagram.ShowInferenceView = true;
         diagram.ShowEmbeddingsView = diagram.ShowNetworkView = true;
         diagram.SelectToken("context");
-        diagram.PromptSignatureDelta = true;
+        diagram.SignatureView = SignatureMode.Delta;
         var beforeReset = notifications;
         diagram.ApplyPreset(DiagramPreset.Basic);
         Assert.Equal(beforeReset + 1, notifications);
         Assert.Equal(DiagramPreset.Basic, diagram.Preset);
         Assert.False(diagram.ShowTools);
         Assert.Equal("context", diagram.SelectedToken);
-        Assert.True(diagram.PromptSignatureDelta);
+        Assert.Equal(SignatureMode.Delta, diagram.SignatureView);
     }
 
     /// <summary>Opening Discovery is a transient layout change, not a new conversation or replay selection.</summary>
@@ -1083,10 +1374,17 @@ public sealed class ExecutionReplayTests
     private sealed class ReplayHandler : HttpMessageHandler
     {
         internal string Reply { get; init; } = "answer";
+        /// <summary>
+        /// Model round-trips to emit before the final step, each with its own <c>llm-response</c> carrying
+        /// <see cref="Usage"/>, as the service does for completed calls. Zero keeps the bare request + final.
+        /// </summary>
+        internal int ModelCalls { get; init; }
+        internal ModelCallUsage? Usage { get; set; }
         internal int Resets { get; private set; }
         internal HttpStatusCode ResetStatus { get; init; } = HttpStatusCode.NoContent;
         internal List<string> ResetIds { get; } = [];
         internal List<string> ConversationIds { get; } = [];
+        internal List<string?> Models { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -1102,12 +1400,32 @@ public sealed class ExecutionReplayTests
             Assert.Equal("/chat/stream", request.RequestUri.AbsolutePath);
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
             ConversationIds.Add(payload.RootElement.GetProperty("conversationId").GetString()!);
+            var model = payload.RootElement.TryGetProperty("model", out var requested) ? requested.GetString() : null;
+            Models.Add(model);
             FlowEvent[] events =
             [
                 Event(1, "llm-request", 1) with
-                { Data = """{"instructions":"rules","messages":[{"role":"user","contents":[{"text":"hello"}]}]}""" },
-                Event(2, "final", 1) with { Detail = Reply, Data = Reply },
+                {
+                    Data = model is null
+                        ? """{"instructions":"rules","messages":[{"role":"user","contents":[{"text":"hello"}]}]}"""
+                        : $$"""{"model":"{{model}}","instructions":"rules","messages":[{"role":"user","contents":[{"text":"hello"}]}]}""",
+                },
+                Event(2, "final", 1) with
+                { Detail = Reply, Data = Reply, Run = model is null ? null : new RunSummary(model, 1200, 600, 212, 2, 1) },
             ];
+            if (ModelCalls > 0)
+            {
+                var (sent, final) = (events[0], events[1]);
+                events =
+                [
+                    .. Enumerable.Range(1, ModelCalls).SelectMany(turn => new[]
+                    {
+                        sent with { Sequence = turn * 2 - 1, Turn = turn },
+                        Event(turn * 2, "llm-response", turn) with { Usage = Usage },
+                    }),
+                    final with { Sequence = ModelCalls * 2 + 1, Turn = ModelCalls },
+                ];
+            }
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(string.Concat(events.Select(stage => $"event: flow\ndata: {JsonSerializer.Serialize(stage)}\n\n"))),
@@ -1697,8 +2015,116 @@ public sealed class ExecutionReplayTests
         Assert.Same(PromptSignatureView.Empty, ExecutionReplayBuilder.SignatureAt(exchanges, "missing", 1));
     }
 
+    /// <summary>
+    /// A model turn shows its own call once it has responded; the delivered exchange shows the sum of all its
+    /// calls, as the reply's run summary does, and never a partial sum.
+    /// </summary>
+    [Fact]
+    public void Signature_ReportsOneCallAtAModelTurnAndTheExchangeSumOnceDelivered()
+    {
+        const string request = """{"instructions":"rules","messages":[{"role":"user","contents":[{"text":"question"}]}]}""";
+        FlowEvent[] Exchange(ModelCallUsage? first, ModelCallUsage? second) =>
+        [
+            Event(1, "llm-request", 1) with { Data = request },
+            Event(2, "llm-response", 1) with { Usage = first },
+            Event(3, "llm-request", 2) with { Data = request },
+            Event(4, "llm-response", 2) with { Usage = second },
+            Event(5, "final", 2),
+        ];
+        var exchanges = ExecutionReplayBuilder.Build(
+            [new("silent", "No usage reported", "Agent", "Answer", null, Exchange(null, null)),
+             new("partial", "One call unreported", "Agent", "Answer", null, Exchange(new(50, 5), null)),
+             new("mixed", "Cache reported once", "Agent", "Answer", null, Exchange(new(10, 1, 5), new(20, 2))),
+             new("selected", "Selected question", "Agent", "Answer", null, Exchange(new(100, 10, 0), new(220, 30, 96)))], -1);
+        PromptSignatureTokens? At(string id, int sequence) => ExecutionReplayBuilder.SignatureAt(exchanges, id, sequence).CurrentRequest?.Tokens;
+
+        Assert.Equal(new PromptSignatureTokens(new(100, 10, 0), 1, Turn: 1), At("selected", 2));
+        // The second request is on screen, but its own response is not: the first call's tokens must not stand in.
+        Assert.Null(At("selected", 3));
+        Assert.Equal(new PromptSignatureTokens(new(220, 30, 96), 1, Turn: 2), At("selected", 4));
+        Assert.Equal(new PromptSignatureTokens(new(320, 40, 96), 2), At("selected", 5));
+
+        Assert.Null(At("silent", 5));
+        // A call without usage would make the sum smaller than what was used, so no total is shown.
+        Assert.Equal(new PromptSignatureTokens(new(50, 5), 1, Turn: 1), At("partial", 2));
+        Assert.Null(At("partial", 5));
+        // The same holds for the cached part alone: the input and output sums stay.
+        Assert.Equal(new PromptSignatureTokens(new(30, 3), 2), At("mixed", 5));
+
+        // Earlier exchanges are delivered, so they show their sums whatever stage is selected.
+        var pending = ExecutionReplayBuilder.SignatureAt(exchanges, "selected", 3);
+        Assert.Equal(new PromptSignatureTokens(new(30, 3), 2), pending.PreviousRequest?.Tokens);
+        Assert.True(pending.HasTokens);
+        Assert.False(pending.HasCachedTokens);
+        Assert.False(ExecutionReplayBuilder.SignatureAt(exchanges, "silent", 5).HasTokens);
+    }
+
     private static ExecutionExchange Build(params FlowEvent[] events) =>
         ExecutionReplayBuilder.Build([new ConversationTurn("x", "hi", "Agent", "done", null, events)], -1)[0];
+
+    [Fact]
+    public void Timeline_MeasuresStartToStartAcrossExchangesWithoutBridgingMissingTimes()
+    {
+        var start = DateTimeOffset.UnixEpoch;
+        var history = TokenHistory.Build([
+            BuildLive(Event(1, "llm-response", 1) with { ModelStartedAt = start, ModelDurationMs = 800 }),
+            BuildLive(Event(1, "llm-response", 1) with { ModelStartedAt = start.AddSeconds(4) },
+                Event(2, "llm-response", 2),
+                Event(3, "llm-response", 3) with { ModelStartedAt = start.AddMinutes(30) },
+                Event(4, "llm-response", 4) with { ModelStartedAt = start.AddMinutes(29) })
+        ], new());
+        Assert.Equal(new TimeSpan?[] { null, TimeSpan.FromSeconds(4), null, null, null }, history.Calls.Select(c => c.Gap));
+        Assert.Equal(TimeSpan.FromSeconds(4), history.MaxGap);
+    }
+
+    [Fact]
+    public void Timeline_RoundsAxesIndependentlyAndKeepsWholeTokenTicks()
+    {
+        Assert.Equal(3000m, TokenHistory.AxisLimit(2699, tokens: true));
+        Assert.Equal(35000m, TokenHistory.AxisLimit(30209, tokens: true));
+        Assert.Equal(0.05m, TokenHistory.AxisLimit(0.0442765m, tokens: false));
+        Assert.Equal(0.05m, TokenHistory.AxisLimit(0.05m, tokens: false));
+        Assert.Equal(0.0000005m, TokenHistory.AxisLimit(0.00000049m, tokens: false));
+        Assert.Equal(5m, TokenHistory.AxisLimit(2, tokens: true));
+        Assert.Equal(0m, TokenHistory.AxisLimit(0, tokens: true));
+    }
+
+    [Fact]
+    public void Timeline_PricesTwentyPromptsByCapturedModelWithoutDoubleCountingCacheReads()
+    {
+        var pricing = new TokenPricing
+        {
+            Models = { ["custom"] = new() { Input = 4, CachedInput = 1, Output = 12 } }
+        };
+        var exchanges = Enumerable.Range(1, 20).Select(n => BuildLive(
+            Event(1, "llm-request", 1) with { Data = n == 1 ? """{"model":"other"}""" : """{"model":"CUSTOM"}""" },
+            Event(2, "llm-response", 1) with { Usage = new(n * 1000, 100, n == 1 ? null : (n - 1) * 1000) })
+            with { Id = $"exchange-{n}", Number = n }).ToList();
+
+        var history = TokenHistory.Build(exchanges, pricing);
+        Assert.Equal(20, history.Calls.Count);
+        Assert.True(history.Calls[0].DefaultRates);
+        Assert.Equal(0.0028m, history.Calls[0].RunningCost);
+        Assert.Equal(0.0062m, history.Calls[1].Cost.Total);
+        Assert.Equal(0.009m, history.Calls[1].RunningCost);
+        Assert.Equal(new TokenCost(0.078m, 0.19m, 0.0236m), history.Cost);
+        Assert.Equal(0.2916m, history.Calls[^1].RunningCost);
+        Assert.Equal(0.002m, history.UnknownCost);
+        Assert.Equal(0.072m, history.GrowthCost);
+    }
+
+    [Fact]
+    public void Timeline_SeparatesStartAndGrowthFromUnexplainedUncachedInput()
+    {
+        var exchange = BuildLive(
+            Event(1, "llm-response", 1) with { Usage = new(1000, 20, 0) },
+            Event(2, "llm-response", 2) with { Usage = new(1500, 10, 1300) },
+            Event(3, "llm-response", 3) with { Usage = new(1300, 40, 0) });
+        var history = TokenHistory.Build([exchange], new());
+        Assert.Equal(0.002m, history.StartCost);
+        Assert.Equal(0.0004m, history.GrowthCost);
+        Assert.Equal(0.0026m, history.Cost.Input - history.StartCost - history.GrowthCost);
+    }
 
     private static ExecutionExchange BuildLive(params FlowEvent[] events) =>
         ExecutionReplayBuilder.Build([new ConversationTurn("x", "hi", "Agent", string.Empty, null, events)], 0)[0];
