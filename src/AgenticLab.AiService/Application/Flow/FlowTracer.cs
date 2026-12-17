@@ -152,7 +152,12 @@ public sealed class FlowTracer(AgentCatalog catalog, WorkspaceAgentResolver work
                         var completed = turns[emittedResponses++];
                         currentTurn = completed.TurnNumber;
                         await session.WaitForStepAsync(token);
-                        yield return Step("llm-response", DescribeResponse(completed.TurnNumber), WithElapsed(completed.ResponseSummary, completed.ElapsedMilliseconds), response) with { Usage = completed.Usage };
+                        yield return Step("llm-response", DescribeResponse(completed.TurnNumber), WithElapsed(completed.ResponseSummary, completed.ElapsedMilliseconds), response) with
+                        {
+                            Usage = completed.Usage,
+                            ModelStartedAt = completed.StartedAt,
+                            ModelDurationMs = completed.ElapsedMilliseconds
+                        };
                         continue;
                     }
 

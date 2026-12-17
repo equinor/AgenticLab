@@ -250,8 +250,12 @@ public sealed class ModelSelectionTests
         static bool Is(JsonElement step, string kind) => step.GetProperty("kind").GetString() == kind;
         static long? Cached(JsonElement usage) =>
             usage.TryGetProperty("cachedInputTokens", out var cached) && cached.ValueKind == JsonValueKind.Number ? cached.GetInt64() : null;
+        var responses = events.Where(step => Is(step, "llm-response")).ToArray();
+        var starts = responses.Select(step => step.GetProperty("modelStartedAt").GetDateTimeOffset()).ToArray();
+        Assert.True(starts[0] <= starts[1]);
+        Assert.All(responses, step => Assert.True(step.GetProperty("modelDurationMs").GetInt64() >= 0));
         // The first call reports no cache usage; the second reads 16 of its 20 input tokens from the cache.
-        Assert.Equal([(10L, 5L, (long?)null), (20L, 2L, 16L)], events.Where(step => Is(step, "llm-response"))
+        Assert.Equal([(10L, 5L, (long?)null), (20L, 2L, 16L)], responses
             .Select(step => step.GetProperty("usage"))
             .Select(usage => (usage.GetProperty("inputTokens").GetInt64(), usage.GetProperty("outputTokens").GetInt64(), Cached(usage))));
         Assert.All(events.Where(step => !Is(step, "llm-response")), step =>

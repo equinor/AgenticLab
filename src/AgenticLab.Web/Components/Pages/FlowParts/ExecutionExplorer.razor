@@ -28,7 +28,7 @@
     }
     else
     {
-        <div class="exec-toolbar">
+        <div class="exec-toolbar" tabindex="-1" @ref="_toolbar">
             <div class="exec-crumb">
                 @if (selected is not null)
                 {
@@ -188,6 +188,17 @@
 
     [CascadingParameter]
     private FlowRunController Run { get; set; } = default!;
+
+    private ElementReference _toolbar;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (View.Cursor.FocusExecution && Run.Replay.SelectedStage is not null)
+        {
+            View.Cursor.FocusExecution = false;
+            await _toolbar.FocusAsync();
+        }
+    }
 
     private RenderFragment StageRow(ExecutionExchange exchange, FlowEvent item)
     {
